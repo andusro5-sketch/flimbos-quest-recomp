@@ -23,17 +23,20 @@ HintOptions hint_opt = { 1, 60 };
 enum { SPAWN = 0xBE70, CARRIER_ACTIVE = 0x55, CARRIER_FLAG = 0x03DE, OBJ_ACTIVE = 0x037E,
        OBJ_XLO = 0x0360, OBJ_XHI = 0x0366, OBJ_Y = 0x036C, ID1 = 0x4981, ID2 = 0x4985 };
 
+int hint_used_this_level;
 static long since;             /* frames of play since the last progress (level start, letter found) */
 static int last_letters = -1, last_level = -1;
 
 void hint_frame(void) {
     if (!S.running || !widescreen_level_on_screen()) return;
     int letters = M.ram[0x276F], level = M.ram[0x998C];
+    if (level != last_level) hint_used_this_level = 0;
     if (letters != last_letters || level != last_level) { since = 0; last_letters = letters; last_level = level; }
     else since++;
+    if (hint_opt.enabled && since >= (long)(hint_opt.delay_seconds * SESSION_FPS)) hint_used_this_level = 1;
 }
 
-void hint_reset(void) { since = 0; last_letters = last_level = -1; }
+void hint_reset(void) { since = 0; last_letters = last_level = -1; hint_used_this_level = 0; }
 
 /* target: map column (characters) and sprite y (raster), y < 0 if unknown. Returns 0 if there is none. */
 static int find_target(int *col, int *y, int *alive) {

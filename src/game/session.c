@@ -6,6 +6,7 @@
  *                      file 7 is the ending, so $02A7 = 8 means the quest is complete
  *   $998C  level 0..6                   $276F  mystery-code letters collected, $7401+level letters needed
  *   $0F/$10 camera column (0..360)      $02A8-$02AA score, $02AB-$02AD money (BCD), $02AF lives - 1
+ *   $2646  STA $15 (= 1)   a door is entered (shop when Flimbo is at $A24F/$A23F)
  *   $84B6  high-score table: 6 x (rank 3, name 3, score 6 screen codes)
  */
 #include "session.h"
@@ -13,6 +14,9 @@
 #include "c64/vic.h"
 #include "hud/font.h"
 #include "game/widescreen.h"
+#include "game/hint.h"
+#include "game/hostio.h"
+#include <time.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -33,6 +37,22 @@ const AchievementInfo achievement_info[ACH_COUNT] = {
     {"highroller", "HIGH ROLLER", "Score 100000 points"},
     {"halloffame", "HALL OF FAME", "Get onto the high-score table"},
     {"speed", "SPEED DEMON", "Finish the game in under 30 minutes"},
+    {"nohelp", "NO HELP NEEDED", "Clear a level before the hint arrow"},
+    {"sharpeyes", "SHARP EYES", "Find a scroll within 60 seconds"},
+    {"codebreaker", "CODE BREAKER", "Clear a level with no letters bought"},
+    {"fullset", "FULL SET", "Finish without buying a single letter"},
+    {"againstclock", "AGAINST THE CLOCK", "Clear a level with under 1 minute left"},
+    {"photofinish", "PHOTO FINISH", "Clear a level with under 10 s left"},
+    {"iron", "IRON FLIMBO", "Finish the game without losing a life"},
+    {"purist", "PURIST", "Finish in 4:3 with no hint arrow"},
+    {"windowshopper", "WINDOW SHOPPER", "Walk into the shop with no money"},
+    {"bigspender", "BIG SPENDER", "Spend 5000 pounds in one game"},
+    {"miser", "MISER", "Finish the game without buying"},
+    {"richpickings", "RICH PICKINGS", "Collect 1000 pounds on one level"},
+    {"secondwind", "SECOND WIND", "Lose a life, then clear on your last"},
+    {"persistence", "PERSISTENCE", "Play 10 games"},
+    {"nightowl", "NIGHT OWL", "Play between midnight and 4am"},
+    {"ricard", "FOR RICARD", "Finish the quest. For my friend"},
 };
 
 enum { HS = 0x84B6, HS_LEN = 72 };
@@ -41,6 +61,10 @@ static u8 hs_saved[HS_LEN]; static int hs_have;
 static int life_lost_this_level, prev_money_valid; static long prev_money;
 static long frame_counter;
 static int lives_cheat;
+/* per game / per level bookkeeping for the achievements */
+static int lost_any_life, extras_used, extras_on_now, bought_letter_level, bought_letter_game, game_letters_prev = -1;
+static long spent_game, gained_level, last_spend_frame = -1000000, last_timer_secs = -1;
+void session_set_extras_on(int on) { extras_on_now = on; if (on && S.running) extras_used = 1; }
 /* zero page $7F: when not 0 the game skips the DEC of the lives counter ($15F8: LDA $7F / BNE) */
 void session_set_unlimited_lives(int on) { lives_cheat = on; if (on && S.running) S.cheated = 1; }
 
@@ -87,15 +111,21 @@ static void watch(u16 a, u8 v) {
         if (a != 0x02AF) break;
         S.running = 1; S.finished = 0; S.cheated = lives_cheat; S.run_frames = 0; S.level_start = 0; S.level = 0;
         memset(S.splits, 0, sizeof S.splits); life_lost_this_level = 0; prev_money_valid = 0;
+        lost_any_life = 0; extras_used = extras_on_now; bought_letter_level = bought_letter_game = 0; game_letters_prev = -1;
+        spent_game = gained_level = 0; last_timer_secs = -1;
+        S.games_played++; if (S.games_played >= 10) unlock(ACH_PERSISTENCE);
         break;
     case 0x15FC:                                   /* a life lost */
         if (a != 0x02AF || !S.running) break;
-        life_lost_this_level = 1;
+        life_lost_this_level = 1; lost_any_life = 1;
         if (v == 0xFF) {                           /* game over */
             S.running = 0;
             long score = bcd3(0x02A8);
             if (score > hs_lowest()) unlock(ACH_HALL_OF_FAME);
         }
+        break;
+    case 0x2646:                                   /* a door is entered ($15 = 1 sends the game there) */
+        if (a == 0x15 && S.running && hostio_at_shop_door() && bcd3(0x02AB) == 0) unlock(ACH_WINDOW_SHOPPER);
         break;
     case 0x7632:                                   /* next tape file: a level was completed */
         if (a != 0x02A7 || !S.running || v < 2) break;
@@ -107,13 +137,22 @@ static void watch(u16 a, u8 v) {
             if (!S.cheated && (!S.best_level[done] || t < S.best_level[done])) S.best_level[done] = t;
             unlock(ACH_LEVEL1 + done);
             if (!life_lost_this_level) unlock(ACH_FLAWLESS);
-            life_lost_this_level = 0;
+            if (hint_opt.enabled && !hint_used_this_level) unlock(ACH_NO_HELP);
+            if (!bought_letter_level) unlock(ACH_CODE_BREAKER);
+            if (last_timer_secs >= 0 && last_timer_secs < 60) unlock(ACH_AGAINST_CLOCK);
+            if (last_timer_secs >= 0 && last_timer_secs < 10) unlock(ACH_PHOTO_FINISH);
+            if (life_lost_this_level && M.ram[0x02AF] == 0) unlock(ACH_SECOND_WIND);   /* $02AF = lives - 1 */
+            life_lost_this_level = 0; bought_letter_level = 0; gained_level = 0; last_timer_secs = -1;
             S.level_start = S.run_frames; S.level = done + 1;
             if (v == 8) {                          /* the ending */
                 S.finished = 1; S.running = 0;
                 int record = !S.cheated && (!S.best_run || S.run_frames < S.best_run);
                 if (record) S.best_run = S.run_frames;
-                unlock(ACH_QUEST);
+                unlock(ACH_QUEST); unlock(ACH_RICARD);
+                if (!lost_any_life) unlock(ACH_IRON);
+                if (!extras_used) unlock(ACH_PURIST);
+                if (!bought_letter_game) unlock(ACH_FULL_SET);
+                if (!spent_game) unlock(ACH_MISER);
                 if (S.run_frames < (long)(30 * 60 * SESSION_FPS)) unlock(ACH_SPEED);
                 if (record && S.toast_frames <= 0) toast("NEW BEST TIME!");
             }
@@ -139,6 +178,7 @@ void session_init(const char *path) {
         for (char *e = k + strlen(k); e > k && e[-1] == ' '; ) *--e = 0;
         while (*v == ' ') v++;
         if (!strcmp(k, "best_run")) S.best_run = atol(v);
+        else if (!strcmp(k, "games_played")) S.games_played = atol(v);
         else if (!strncmp(k, "best_level", 10)) { int l = atoi(k + 10) - 1; if (l >= 0 && l < 7) S.best_level[l] = atol(v); }
         else if (!strcmp(k, "achievement")) {
             for (char *e = v + strlen(v); e > v && (e[-1] == '\n' || e[-1] == '\r' || e[-1] == ' '); ) *--e = 0;
@@ -164,6 +204,7 @@ int session_save(void) {
     char t[32];
     if (S.best_run) { session_format_time(S.best_run, t, sizeof t); fprintf(f, "best_run = %ld   # %s\n", S.best_run, t); }
     for (int l = 0; l < 7; l++) if (S.best_level[l]) { session_format_time(S.best_level[l], t, sizeof t); fprintf(f, "best_level%d = %ld   # %s\n", l + 1, S.best_level[l], t); }
+    if (S.games_played) fprintf(f, "games_played = %ld\n", S.games_played);
     for (int i = 0; i < ACH_COUNT; i++) if (S.unlocked[i]) fprintf(f, "achievement = %s\n", achievement_info[i].id);
     if (hs_have) { fprintf(f, "hiscores = "); for (int i = 0; i < HS_LEN; i++) fprintf(f, "%02x", hs_saved[i]); fprintf(f, "\n"); }
     fclose(f);
@@ -177,8 +218,22 @@ void session_frame(void) {
     if (S.toast_frames > 0) S.toast_frames--;
     if (S.running) {
         long money = bcd3(0x02AB);
-        if (prev_money_valid && money < prev_money) unlock(ACH_SHOPPER);
+        if (extras_on_now) extras_used = 1;
+        if (prev_money_valid && money < prev_money) { unlock(ACH_SHOPPER); spent_game += prev_money - money; last_spend_frame = frame_counter;
+            if (spent_game >= 5000) unlock(ACH_BIG_SPENDER); }
+        if (prev_money_valid && money > prev_money) { gained_level += money - prev_money; if (gained_level >= 1000) unlock(ACH_RICH_PICKINGS); }
         prev_money = money; prev_money_valid = 1;
+        /* letters: one that comes right after money was spent was bought; otherwise it was found in a scroll */
+        int letters = M.ram[0x276F];
+        if (game_letters_prev >= 0 && letters > game_letters_prev) {
+            if (frame_counter - last_spend_frame < 100) { bought_letter_level = bought_letter_game = 1; }
+            else if (S.run_frames - S.level_start < (long)(60 * SESSION_FPS)) unlock(ACH_SHARP_EYES);
+        }
+        game_letters_prev = letters;
+        /* the game's countdown ($25 minutes, $24 seconds, BCD) while the level is on screen */
+        int shown = widescreen_level_on_screen();
+        if (shown) { u8 mi = M.ram[0x25], se = M.ram[0x24]; last_timer_secs = ((mi >> 4) * 10 + (mi & 15)) * 60 + (se >> 4) * 10 + (se & 15); }
+        { time_t now = time(NULL); struct tm *lt = localtime(&now); if (lt && lt->tm_hour < 4) unlock(ACH_NIGHT_OWL); }
         if (money >= 10000) unlock(ACH_SAVINGS);
         if (bcd3(0x02A8) >= 100000) unlock(ACH_HIGH_ROLLER);
     }

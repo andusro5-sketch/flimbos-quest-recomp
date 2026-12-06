@@ -33,6 +33,14 @@ int hostio_at_door(void) {
     return y1 == r[0x9084] && row == r[0x9085];
 }
 
+int hostio_at_shop_door(void) {
+    if (build != BUILD_TAPE || M.ram[0x74A4]) return 0;
+    const u8 *r = M.ram;
+    int row = (u8)(r[0x73A2] + 3), cam = r[0x0F] | (r[0x10] << 8), c = cam & 1;
+    int y1 = (u8)((u8)((u8)(r[0x16] - 0x59 - (1 - c)) >> 3) + (u8)(cam >> 1));
+    return row == r[0xA24F] && y1 == r[0xA23F];
+}
+
 static u8 read_joy2(u16 pc) {
     const Sites *s = &sites[build];
     if (pc == s->play[0] || pc == s->play[1]) { input_at_door = hostio_at_door(); return input_joy_gameplay(); }

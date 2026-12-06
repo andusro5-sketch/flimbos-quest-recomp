@@ -10,6 +10,9 @@
 enum {
     ACH_LEVEL1, ACH_LEVEL2, ACH_LEVEL3, ACH_LEVEL4, ACH_LEVEL5, ACH_LEVEL6, ACH_LEVEL7,
     ACH_QUEST, ACH_FLAWLESS, ACH_SHOPPER, ACH_SAVINGS, ACH_HIGH_ROLLER, ACH_HALL_OF_FAME, ACH_SPEED,
+    ACH_NO_HELP, ACH_SHARP_EYES, ACH_CODE_BREAKER, ACH_FULL_SET, ACH_AGAINST_CLOCK, ACH_PHOTO_FINISH,
+    ACH_IRON, ACH_PURIST, ACH_WINDOW_SHOPPER, ACH_BIG_SPENDER, ACH_MISER, ACH_RICH_PICKINGS,
+    ACH_SECOND_WIND, ACH_PERSISTENCE, ACH_NIGHT_OWL, ACH_RICARD,
     ACH_COUNT
 };
 typedef struct { const char *id, *name, *how; } AchievementInfo;
@@ -29,6 +32,7 @@ typedef struct {
     long best_run;               /* frames, 0 = none */
     long best_level[7];
     unsigned char unlocked[ACH_COUNT];
+    long games_played;
     /* on-screen message (achievement unlocked, new record) */
     char toast[48]; int toast_frames;
 } Session;
@@ -38,6 +42,8 @@ void session_init(const char *save_path);       /* loads the save file */
 void session_after_boot(void);                  /* puts the saved high scores into the game */
 void session_frame(void);                       /* after each emulated frame */
 void session_set_unlimited_lives(int on);       /* the game's own switch (zero page $7F) */
+/* each frame: whether the port's extras that change what you see or get are on (widescreen, hint arrow) */
+void session_set_extras_on(int on);
 /* draws the extras into a palette-index picture whose 4:3 part starts at x0 (0, or VIC_WIDE_EXT) */
 void session_draw(uint8_t *fb, int pitch, int w, int h, int x0);
 int  session_save(void);
