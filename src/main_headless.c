@@ -62,6 +62,7 @@ static void sid_write(u8 r, u8 v, uint64_t cyc) { if (sidlog) fprintf(sidlog, "%
 static void trap(const char *w, u16 pc) { fprintf(stderr, "trap: %s at $%04X (frame %llu)\n", w, pc, (unsigned long long)M.frame); }
 
 int main(int argc, char **argv) {
+    const char *report = NULL;
     if (argc < 3) { fprintf(stderr, "usage: %s assets.bin frames [-i script] [-shot f:file.ppm] [-sidlog file]\n", argv[0]); return 1; }
     int tape_build = !tape_assets_load(argv[1], &TA);
     if (!tape_build && assets_load(argv[1], &A)) { fprintf(stderr, "cannot load %s (run flimbo-extract first)\n", argv[1]); return 1; }
@@ -84,6 +85,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "-vic")) vicdump_frame = atol(argv[++i]);
         else if (!strcmp(argv[i], "-verify")) { use_recomp = 1; recomp_verify(1); }
         else if (!strcmp(argv[i], "-dumpram")) dumpram = argv[++i];
+        else if (!strcmp(argv[i], "-report")) report = argv[++i];   /* continue from a player's F12 problem report */
         else if (!strcmp(argv[i], "-wtrace")) { wpath = argv[++i]; wmap = calloc(65536, 1); FILE *wf = fopen(wpath, "rb"); if (wf) { if (fread(wmap, 1, 65536, wf)) {} fclose(wf); } }
         else if (!strcmp(argv[i], "-p") && npoke < 64) { unsigned a, v; long fr; if (sscanf(argv[++i], "%ld:%x=%x", &fr, &a, &v) == 3) { pokes[npoke].frame = fr; pokes[npoke].addr = (u16)a; pokes[npoke].val = (u8)v; npoke++; } }
     }
@@ -95,6 +97,12 @@ int main(int argc, char **argv) {
     machine_exec_image = cimg;
     machine_write_trace = wmap;
     if (start_level >= 0 && tape_build) M.ram[0x02A7] = (u8)start_level;
+    if (report) {
+        FILE *rf = fopen(report, "rb"); char mg[8]; uint32_t ver = 0, sz = 0;
+        if (!rf || fread(mg, 1, 8, rf) != 8 || memcmp(mg, "FLIMBOSN", 8) || fread(&ver, 4, 1, rf) != 1 || fread(&sz, 4, 1, rf) != 1 || sz != sizeof M || fread(&M, sizeof M, 1, rf) != 1) {
+            fprintf(stderr, "cannot load report %s\n", report); return 1; }
+        fclose(rf);
+    }
     vic_reset();
     H.end_of_line = eol_probe; H.sid_write = sid_write; H.trap = trap;
     InputDevice d = {0};

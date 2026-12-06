@@ -22,6 +22,8 @@
 #include "input.h"
 #include "assets/tape.h"
 #include "game/recomp.h"
+#include "game/widescreen.h"
+#include "settings.h"
 
 static TapeAssets TA;
 static unsigned rng;
@@ -174,6 +176,23 @@ static int run(unsigned seed, long max_per_level, RunStats *st) {
         }
         input_update(&d);
         if (machine_run_frame() < 0) { st->traps++; break; }
+        if (getenv("PT_OBJ") && fr % 300 == 0 && fr < 3000) {
+            fprintf(stderr, "f%ld lv%d active:", fr, lv); for (int i = 0; i < 6; i++) fprintf(stderr, " %02x", M.ram[0x37E + i]);
+            fprintf(stderr, " x:"); for (int i = 0; i < 6; i++) fprintf(stderr, " %02x%02x", M.ram[0x366 + i], M.ram[0x360 + i]);
+            fprintf(stderr, " cam %02x%02x D015=%02x spry:", M.ram[0x10], M.ram[0x0F], M.vic[0x15]); for (int i = 0; i < 8; i++) fprintf(stderr, " %d", M.vic[1 + i * 2]);
+            fprintf(stderr, "\n");
+        }
+        if (getenv("PT_WIDE")) {   /* widescreen check: sprites the original shows but widescreen would place off-screen */
+            static long bad_frames; int bad = 0;
+            for (int s = 2; s < 8; s++) {
+                if (!((M.vic[0x15] >> s) & 1)) continue;
+                int sx = M.vic[s * 2] | (((M.vic[0x10] >> s) & 1) << 8);
+                if (sx < 24 || sx >= 344) continue;
+                if (sx == vic_spr_xreg[s] && (vic_spr_xfull[s] < -40 || vic_spr_xfull[s] > 560)) bad++;
+            }
+            if (bad) { bad_frames++; if (bad_frames % 500 == 1) fprintf(stderr, "wide: frame %ld level %d: %d sprite(s) on the original screen placed off-screen (xfull", fr, lv, bad);
+                if (bad_frames % 500 == 1) { for (int s = 2; s < 8; s++) fprintf(stderr, " %d:%d/%d", s, M.vic[s*2] | (((M.vic[0x10] >> s) & 1) << 8), vic_spr_xfull[s]); fprintf(stderr, ") total %ld\n", bad_frames); } }
+        }
         if (on_level == 1500 && !alive_seen) st->no_creatures++;
     }
     st->frames = (int)fr;
@@ -187,6 +206,7 @@ int main(int argc, char **argv) {
     if (tape_assets_load(argv[1], &TA)) { fprintf(stderr, "cannot load %s\n", argv[1]); return 1; }
     int runs = atoi(argv[2]); unsigned seed0 = argc > 3 ? (unsigned)atoi(argv[3]) : 1; long maxl = argc > 4 ? atol(argv[4]) : 20000;
     hostio_install(); H.end_of_line = vic_end_of_line; H.trap = trap;
+    if (getenv("PT_WIDE")) widescreen_set(WS_FULL);
     int ok = 0; long tot_frames = 0; int tot_help_l = 0, tot_help_s = 0, tot_scrolls = 0, tot_traps = 0, tot_nocre = 0, tot_gone = 0;
     for (int r = 0; r < runs; r++) {
         RunStats st; int e = run(seed0 + (unsigned)r, maxl, &st);

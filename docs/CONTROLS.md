@@ -42,3 +42,5 @@ message at start-up and skipped. Delete the file to get the defaults back.
 Other settings in the file: `up_jumps = 1` restores the original joystick control (pushing up also jumps),
 `stick_deadzone`, `sid_model` (6581 or 8580), `volume` (0-100), `fullscreen`, `scale` (window size) and
 `widescreen` (`on` or `off`; F9 switches while playing, see docs/WIDESCREEN.md).
+
+**F12** saves a problem report (`flimbo_report_<date>_<time>.bin`, next to your settings): the whole emulated machine at that moment plus the picture. If something goes wrong, press F12 while it is happening and send the file; the developer can load it and see exactly what you saw.

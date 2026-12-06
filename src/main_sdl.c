@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <time.h>
 #ifdef _WIN32
 #include <direct.h>
 #else
@@ -281,6 +282,18 @@ int main(int argc, char **argv) {
                     cfg.widescreen = cfg.widescreen == WS_FULL ? WS_OFF : WS_FULL;
                     widescreen_set(cfg.widescreen);
                     SDL_RenderSetLogicalSize(ren, widescreen_mode() ? 480 : 360, VIC_FB_H);
+                }
+                if (k == SDLK_F12) {   /* problem report: the whole machine and the picture, for the developer to load */
+                    char sp[1100]; time_t now = time(NULL); struct tm *lt = localtime(&now);
+                    snprintf(sp, sizeof sp, "%sflimbo_report_%04d%02d%02d_%02d%02d%02d.bin", data, lt->tm_year + 1900, lt->tm_mon + 1, lt->tm_mday, lt->tm_hour, lt->tm_min, lt->tm_sec);
+                    FILE *f = fopen(sp, "wb");
+                    if (f) {
+                        uint32_t sz = sizeof M, ver = 1;
+                        fwrite("FLIMBOSN", 1, 8, f); fwrite(&ver, 4, 1, f); fwrite(&sz, 4, 1, f); fwrite(&M, sizeof M, 1, f);
+                        fwrite(&cfg, sizeof cfg, 1, f); fwrite(shown, sizeof shown, 1, f); fclose(f);
+                        char msg[1300]; snprintf(msg, sizeof msg, "Saved a problem report:\n%s\n\nPlease send this file to the developer.", sp);
+                        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Flimbo's Quest", msg, win);
+                    }
                 }
                 if (k == SDLK_F10) { sid_model = cfg.sid_model = sid_model == 6581 ? 8580 : 6581; resid_destroy(sid); sid = resid_create(PAL_CPU_HZ, SAMPLE_RATE, sid_model);
                     for (int r = 0; r < 25; r++) resid_write(sid, (u8)r, M.sid[r]); }
