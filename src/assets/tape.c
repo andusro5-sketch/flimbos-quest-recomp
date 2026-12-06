@@ -80,6 +80,13 @@ int tape_is_side_a(const char *path) {
     return ok;
 }
 
+/* the loading screen starts where its music starts: the machine as it was just before the first SID write */
+static long sid_first_frame = -1, cur_frame;
+static void extract_sid_write(u8 reg, u8 val, uint64_t cycle) {
+    if (sid_first_frame < 0) sid_first_frame = cur_frame;
+    if (tape_sid_hook) tape_sid_hook(reg, val, cycle);
+}
+
 int tape_extract(const char *side_a, const char *side_b, TapeAssets *A, TapeProgress cb, char *err, int errlen) {
     long na, nb;
     uint32_t *pa = tap_read(side_a, &na, err, errlen); if (!pa) return 1;
@@ -94,7 +101,7 @@ int tape_extract(const char *side_a, const char *side_b, TapeAssets *A, TapeProg
     /* state after the KERNAL has loaded the header (tape buffer) and the 2-byte vector patch */
     machine_reset();
     memset(machine_hooks, 0, sizeof(NativeHook) * 65536);
-    H.trap = on_trap; H.read_joy2 = NULL; H.read_keys = NULL; H.end_of_line = tape_eol_hook; H.sid_write = tape_sid_hook; H.end_of_frame = NULL;
+    H.trap = on_trap; H.read_joy2 = NULL; H.read_keys = NULL; H.end_of_line = tape_eol_hook; H.sid_write = extract_sid_write; H.end_of_frame = NULL;
     trapped = 0;
     memcpy(M.ram + 0x033C, hdr, 192);
     memcpy(M.ram + start, blk[2].data + 9, (size_t)(end - start));
@@ -104,8 +111,10 @@ int tape_extract(const char *side_a, const char *side_b, TapeAssets *A, TapeProg
 
     /* play side A; answer the prompt routine ($A9FC; $AA19 = BEQ wait-released / BNE wait-pressed) */
     int presses = 0, side = 0, a_done = 0; long asked = -1, bitmap_since = -1;
-    tape_loader_valid = 0;
+    tape_loader_valid = 0; sid_first_frame = -1;
+    static Machine before;   /* the machine at the start of this frame */
     for (long fr = 0; ; fr++) {
+        cur_frame = fr; if (side == 0 && !tape_loader_valid) before = M;
         if (fr > 30000 || trapped) { snprintf(err, errlen, "side A: boot did not reach the game (frame %ld)", fr); goto fail; }
         uint64_t f0 = M.frame; int reached = 0;
         while (M.frame == f0) {
@@ -117,8 +126,8 @@ int tape_extract(const char *side_a, const char *side_b, TapeAssets *A, TapeProg
         /* keep the machine as the loading picture appears (its music has just started) */
         if (side == 0 && !tape_loader_valid) {
             if ((M.vic[0x11] & 0x20) && bitmap_since < 0) bitmap_since = fr;
-            if (bitmap_since >= 0 && fr == bitmap_since) {   /* the music starts 3 frames earlier */
-                tape_loader_snapshot = M; tape_loader_snapshot.take_irq = tape_loader_snapshot.take_nmi = 0; tape_loader_valid = 1;
+            if (sid_first_frame == fr) {   /* the music began in this frame: keep the machine from just before */
+                tape_loader_snapshot = before; tape_loader_snapshot.take_irq = tape_loader_snapshot.take_nmi = 0; tape_loader_valid = 1;
             }
         }
         if (cb && fr % 250 == 0) cb(side ? "Side B" : "Loading side A", side ? 90 : (int)(machine_tape_position() * 89 / na));
@@ -213,7 +222,8 @@ void tape_level_apply(const TapeAssets *A, int file) {
 }
 
 static const char TMAGIC[8] = {'F','L','I','M','B','O','T','1'};
-static const char LMAGIC[8] = { 'F','L','I','M','B','O','L','1' };
+/* L2: the snapshot starts where the music starts (L1 files could start seconds into the tune: rebuilt) */
+static const char LMAGIC[8] = { 'F','L','I','M','B','O','L','2' };
 int tape_loader_save(const char *path) {
     if (!tape_loader_valid) return 1;
     FILE *f = fopen(path, "wb"); if (!f) return 1;

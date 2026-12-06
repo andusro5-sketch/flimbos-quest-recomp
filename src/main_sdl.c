@@ -62,13 +62,12 @@ static SDL_Window *win; static SDL_Renderer *ren;
 /* bottom-right corner of the progress screen */
 static void dedication(void) {
     static const char *text = "FOR MY FRIEND RICHARD FLANAGAN";
-    int w = font_text_width(text), x0 = 360 - 6 - w, y0 = VIC_FB_H - 6 - FONT_H;
+    static uint8_t px[5][200]; memset(px, 0, sizeof px);   /* small print, as on the loading screen */
+    int w = font_small_width(text), x0 = 360 - 6 - w, y0 = VIC_FB_H - 6 - 5;
+    font_draw_small(&px[0][0], 200, 200, 5, 0, 0, text, 1);
     SDL_SetRenderDrawColor(ren, 0x78, 0x69, 0xC4, 255);   /* C64 light blue */
-    for (int i = 0; text[i]; i++) {
-        unsigned char rows[FONT_H]; font_glyph(text[i], rows);
-        for (int gy = 0; gy < FONT_H; gy++) for (int gx = 0; gx < FONT_W; gx++)
-            if (rows[gy] & (0x10 >> gx)) { SDL_Rect p = { x0 + i * (FONT_W + 1) + gx, y0 + gy, 1, 1 }; SDL_RenderFillRect(ren, &p); }
-    }
+    for (int gy = 0; gy < 5; gy++) for (int gx = 0; gx < w; gx++)
+        if (px[gy][gx]) { SDL_Rect p = { x0 + gx, y0 + gy, 1, 1 }; SDL_RenderFillRect(ren, &p); }
 }
 static void progress(const char *what, int pct) {
     char t[128]; snprintf(t, sizeof t, "Flimbo's Quest - reading your cassette (first run only): %s %d%%", what, pct);
@@ -359,7 +358,7 @@ int main(int argc, char **argv) {
             font_draw_scaled(&shown[0][0], VIC_WFB_W, w, VIC_FB_H, x0 + VIC_FB_X0 + 160 - tw / 2, 39, msg, 4, 2, 1);
             /* the dedication, in the border under the picture, bottom right */
             static const char *ded = "FOR MY FRIEND RICHARD FLANAGAN";
-            font_draw(&shown[0][0], VIC_WFB_W, w, VIC_FB_H, x0 + VIC_FB_X0 + 320 - font_text_width(ded), VIC_FB_H - 14, ded, 14, -1);
+            font_draw_small(&shown[0][0], VIC_WFB_W, w, VIC_FB_H, x0 + VIC_FB_X0 + 320 - font_small_width(ded), VIC_FB_H - 11, ded, 14);
         }
         session_draw(&shown[0][0], VIC_WFB_W, w, VIC_FB_H, x0);
         hint_draw(&shown[0][0], VIC_WFB_W, w, VIC_FB_H, x0, vic_wide ? VIC_WIDE_EXT / 8 : 0);
