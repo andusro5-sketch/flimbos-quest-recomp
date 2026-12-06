@@ -1,0 +1,26 @@
+# Build output
+build/
+out/
+*.o
+*.obj
+
+# NEVER commit game data. The port extracts it from the player's own copy.
+*.d64
+*.D64
+*.t64
+*.tap
+*.prg
+*.PRG
+*.sid
+*.crt
+*.g64
+*.zip
+*.bin
+*.ppm
+flimbo_assets.bin
+flimbo.ini
+__pycache__/
+flimbo_save.txt
+flimbo_tape.bin
+identity_out/
+src/game/recomp_gen.c

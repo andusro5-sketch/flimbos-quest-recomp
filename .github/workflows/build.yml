@@ -1,0 +1,83 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write   # lets the Release step attach the zip to a tagged release
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DFLIMBO_FETCH_SDL=ON
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        # RecompLauncher layout: one zip per system and processor, named with both, recomplauncher.json at the top
+        run: |
+          $ver = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME } else { "dev-$($env:GITHUB_SHA.Substring(0,7))" }
+          cmake --install build --config Release --prefix dist/FlimbosQuest
+          Compress-Archive -Path dist/FlimbosQuest/* -DestinationPath "FlimbosQuest-$ver-Windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlimbosQuest-Windows-x64
+          path: FlimbosQuest-*-Windows-x64.zip
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: FlimbosQuest-*-Windows-x64.zip
+
+  linux:
+    runs-on: ubuntu-22.04   # older glibc, so the AppImage runs on more systems
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev libfuse2 file
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+      - name: Check recomplauncher.json against the launcher's schema
+        run: |
+          pip install --quiet jsonschema
+          curl -fsSL https://recomplauncher.com/schema/recomplauncher.json -o schema.json
+          python3 -c "import json,jsonschema; jsonschema.validate(json.load(open('recomplauncher.json')), json.load(open('schema.json'))); print('recomplauncher.json: valid')"
+      - name: Package (AppImage and a tarball of the same folder)
+        # RecompLauncher layout: recomplauncher.json at the top; the tarball unpacks to the AppImage's folder
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ver="$GITHUB_REF_NAME"; else ver="dev-${GITHUB_SHA::7}"; fi
+          cmake --install build --prefix dist/FlimbosQuest
+          mkdir -p AppDir/usr/bin
+          cp "dist/FlimbosQuest/Flimbos Quest" AppDir/usr/bin/flimbos-quest
+          cp dist/FlimbosQuest/flimbo-extract-tape AppDir/usr/bin/
+          cp recomplauncher.json README.md LICENSE AppDir/
+          cp art/icon_256.png flimbos-quest.png
+          printf '[Desktop Entry]\nType=Application\nName=Flimbo'"'"'s Quest\nExec=flimbos-quest\nIcon=flimbos-quest\nCategories=Game;\n' > flimbos-quest.desktop
+          curl -fsSL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          chmod +x linuxdeploy
+          ./linuxdeploy --appimage-extract-and-run --appdir AppDir -e AppDir/usr/bin/flimbos-quest \
+            -d flimbos-quest.desktop -i flimbos-quest.png --output appimage
+          mv Flimbo*.AppImage "FlimbosQuest-$ver-Linux-x64.AppImage"
+          tar -C AppDir -czf "FlimbosQuest-$ver-Linux-x64.tar.gz" .
+          # the unpacked folder must start too (no display here: just check it gets as far as asking for the tapes)
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./AppDir/AppRun --data /tmp/fq || test $? -eq 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlimbosQuest-Linux-x64
+          path: |
+            FlimbosQuest-*-Linux-x64.AppImage
+            FlimbosQuest-*-Linux-x64.tar.gz
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            FlimbosQuest-*-Linux-x64.AppImage
+            FlimbosQuest-*-Linux-x64.tar.gz

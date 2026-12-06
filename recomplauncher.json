@@ -1,0 +1,588 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Flimbo's Quest",
+  "repo": "andusro5-sketch/flimbos-quest-recomp",
+  "inputs": [
+    {
+      "id": "side_a",
+      "label": "Side A of your Flimbo's Quest cassette (C64, System 3, 1990) as a .tap file",
+      "help": "A tape image of the original cassette. Either side can be picked first; the game works out which is which.",
+      "role": "game",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "tap"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "Flimbo's Quest (1990)(System 3)(Side A).tap",
+          "size": 411194,
+          "crc32": "1fea8796"
+        },
+        {
+          "name": "Flimbo's Quest (1990)(System 3)(Side A)[a].tap",
+          "size": 413325,
+          "crc32": "4e5d16af"
+        }
+      ]
+    },
+    {
+      "id": "side_b",
+      "label": "Side B of the same cassette as a .tap file",
+      "help": "The levels are on side B.",
+      "role": "disc",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "tap"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "Flimbo's Quest (1990)(System 3)(Side B).tap",
+          "size": 673563,
+          "crc32": "2ad01295"
+        },
+        {
+          "name": "Flimbo's Quest (1990)(System 3)(Side B)[a].tap",
+          "size": 695215,
+          "crc32": "f093ea76"
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "Flimbos Quest.exe",
+      "FlimbosQuest-x86_64.AppImage",
+      "AppRun"
+    ],
+    "args": [
+      "--data",
+      "{data}",
+      "{input:side_a}",
+      "{input:side_b}"
+    ]
+  },
+  "exit_codes": {
+    "0": "ok",
+    "2": "Flimbo's Quest couldn't read the cassette. Pick both sides of the tape (.tap files) again on the game's page."
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/flimbo.ini"
+        }
+      ]
+    }
+  ],
+  "folders": {
+    "data": [
+      {
+        "path": "{data}"
+      }
+    ]
+  },
+  "saves": [
+    "{data}/flimbo_save.txt"
+  ],
+  "actions": [
+    {
+      "id": "open_data",
+      "label": "Open the settings and saves folder",
+      "open": "data"
+    }
+  ],
+  "groups": [
+    {
+      "id": "Display"
+    },
+    {
+      "id": "Game"
+    },
+    {
+      "id": "Extras"
+    },
+    {
+      "id": "Sound"
+    },
+    {
+      "id": "Controls"
+    },
+    {
+      "id": "Advanced",
+      "advanced": true
+    }
+  ],
+  "settings": [
+    {
+      "id": "widescreen",
+      "label": "Widescreen",
+      "group": "Display",
+      "help": "16:9 with more of the level at the sides; enemies are shown wherever they are. The game itself runs exactly as the original. F9 switches while playing.",
+      "defaults": {
+        "window/widescreen": "off"
+      },
+      "choices": [
+        {
+          "label": "Off (original 4:3)",
+          "set": {
+            "window/widescreen": "off"
+          }
+        },
+        {
+          "label": "On (16:9)",
+          "set": {
+            "window/widescreen": "on"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "group": "Display",
+      "defaults": {
+        "window/fullscreen": "0"
+      },
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "window/fullscreen": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "window/fullscreen": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "crt",
+      "label": "CRT filter",
+      "group": "Display",
+      "help": "Scanlines and a soft glow, like a TV of the time.",
+      "defaults": {
+        "window/crt": "0"
+      },
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "window/crt": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "window/crt": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "integer_scale",
+      "label": "Integer scaling",
+      "group": "Display",
+      "help": "Only whole-number scaling: the sharpest pixels, with black edges.",
+      "defaults": {
+        "window/integer_scale": "0"
+      },
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "window/integer_scale": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "window/integer_scale": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scale",
+      "label": "Window size",
+      "group": "Display",
+      "defaults": {
+        "window/scale": "3"
+      },
+      "slider": {
+        "key": "window/scale",
+        "min": 1,
+        "max": 8,
+        "step": 1,
+        "format": "%gx"
+      }
+    },
+    {
+      "id": "unlimited_lives",
+      "label": "Unlimited lives",
+      "group": "Game",
+      "help": "Losing a life costs nothing. Games played like this don't count for records or achievements.",
+      "defaults": {
+        "game/unlimited_lives": "0"
+      },
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "game/unlimited_lives": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "game/unlimited_lives": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "up_jumps",
+      "label": "Up on the stick jumps",
+      "group": "Game",
+      "help": "The original joystick control. Off: only the jump button jumps, and up enters doors and the shop.",
+      "defaults": {
+        "game/up_jumps": "0"
+      },
+      "choices": [
+        {
+          "label": "Off (jump button)",
+          "set": {
+            "game/up_jumps": "0"
+          }
+        },
+        {
+          "label": "On (original)",
+          "set": {
+            "game/up_jumps": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "intro",
+      "label": "Loading screen",
+      "group": "Extras",
+      "help": "The cassette's loading picture and music when the game starts.",
+      "defaults": {
+        "extras/intro": "1"
+      },
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "extras/intro": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "extras/intro": "0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "timer",
+      "label": "Run timer",
+      "group": "Extras",
+      "defaults": {
+        "extras/timer": "1"
+      },
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "extras/timer": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "extras/timer": "0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "label": "Level progress and letters",
+      "group": "Extras",
+      "defaults": {
+        "extras/progress": "1"
+      },
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "extras/progress": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "extras/progress": "0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "achievements",
+      "label": "Achievements",
+      "group": "Extras",
+      "defaults": {
+        "extras/achievements": "1"
+      },
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "extras/achievements": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "extras/achievements": "0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "save_hiscores",
+      "label": "Keep high scores",
+      "group": "Extras",
+      "defaults": {
+        "extras/save_hiscores": "1"
+      },
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "extras/save_hiscores": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "extras/save_hiscores": "0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hint",
+      "label": "Scroll hint arrow",
+      "group": "Extras",
+      "help": "An arrow at the side of the screen points to the creature carrying a scroll, if you haven't found it.",
+      "defaults": {
+        "extras/hint": "1"
+      },
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "extras/hint": "1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "extras/hint": "0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hint_delay",
+      "label": "Hint arrow appears after",
+      "group": "Extras",
+      "when": {
+        "extras/hint": "1"
+      },
+      "defaults": {
+        "extras/hint_delay": "60"
+      },
+      "slider": {
+        "key": "extras/hint_delay",
+        "min": 0,
+        "max": 300,
+        "step": 10,
+        "format": "%g s"
+      }
+    },
+    {
+      "id": "sid_model",
+      "label": "SID chip",
+      "group": "Sound",
+      "help": "6581 is the original C64's chip, the one the music was written for. F10 switches while playing.",
+      "defaults": {
+        "sound/sid_model": "6581"
+      },
+      "choices": [
+        {
+          "label": "6581 (original C64)",
+          "set": {
+            "sound/sid_model": "6581"
+          }
+        },
+        {
+          "label": "8580 (C64C)",
+          "set": {
+            "sound/sid_model": "8580"
+          }
+        }
+      ]
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "group": "Sound",
+      "defaults": {
+        "sound/volume": "100"
+      },
+      "slider": {
+        "key": "sound/volume",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%g%%"
+      }
+    },
+    {
+      "id": "keyboard",
+      "label": "Keyboard",
+      "group": "Controls",
+      "bindings": {
+        "separator": ",",
+        "max": 3,
+        "actions": [
+          {
+            "label": "Left",
+            "key": "keyboard/left"
+          },
+          {
+            "label": "Right",
+            "key": "keyboard/right"
+          },
+          {
+            "label": "Up (doors, shop, menus)",
+            "key": "keyboard/up"
+          },
+          {
+            "label": "Down",
+            "key": "keyboard/down"
+          },
+          {
+            "label": "Jump",
+            "key": "keyboard/jump"
+          },
+          {
+            "label": "Shoot",
+            "key": "keyboard/shoot"
+          },
+          {
+            "label": "Confirm",
+            "key": "keyboard/confirm"
+          },
+          {
+            "label": "Pause",
+            "key": "keyboard/pause"
+          },
+          {
+            "label": "Pause menu",
+            "key": "keyboard/menu"
+          }
+        ]
+      }
+    },
+    {
+      "id": "controller",
+      "label": "Controller",
+      "group": "Controls",
+      "bindings": {
+        "separator": ",",
+        "max": 3,
+        "actions": [
+          {
+            "label": "Left",
+            "key": "controller/left",
+            "pad": true
+          },
+          {
+            "label": "Right",
+            "key": "controller/right",
+            "pad": true
+          },
+          {
+            "label": "Up (doors, shop, menus)",
+            "key": "controller/up",
+            "pad": true
+          },
+          {
+            "label": "Down",
+            "key": "controller/down",
+            "pad": true
+          },
+          {
+            "label": "Jump",
+            "key": "controller/jump",
+            "pad": true
+          },
+          {
+            "label": "Shoot",
+            "key": "controller/shoot",
+            "pad": true
+          },
+          {
+            "label": "Confirm",
+            "key": "controller/confirm",
+            "pad": true
+          },
+          {
+            "label": "Pause",
+            "key": "controller/pause",
+            "pad": true
+          },
+          {
+            "label": "Pause menu",
+            "key": "controller/menu",
+            "pad": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "stick_deadzone",
+      "label": "Stick dead zone",
+      "group": "Advanced",
+      "advanced": true,
+      "defaults": {
+        "controller/stick_deadzone": "8000"
+      },
+      "slider": {
+        "key": "controller/stick_deadzone",
+        "min": 0,
+        "max": 32767,
+        "step": 500
+      }
+    }
+  ]
+}
