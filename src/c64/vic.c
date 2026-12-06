@@ -96,6 +96,11 @@ void vic_end_of_line(int raster) {
             /* the game computes x as a 9-bit two's complement value: 368..511 are left of the screen */
             if (sx == vic_spr_xreg[s]) sx = vic_spr_xfull[s];
             else if (sx >= 368) sx -= 512;
+            /* an object reaching past either end of the level (into side columns with nothing in them) is not
+             * drawn at all: the original never shows it, and cut off at the level's edge it looks like debris */
+            int cut = 0;
+            for (int x = X0 + sx - 24; x < X0 + sx - 24 + 24 * (1 + xexp) && !cut; x++) if (x >= 0 && x < LW && hide[x]) cut = 1;
+            if (cut) continue;
         } else if (sx >= 0x1F8) sx -= 0x1F8;   /* x 504..511 = 0..7 */
         for (int bx = 0; bx < 24; bx++) {
             int c = -1;
