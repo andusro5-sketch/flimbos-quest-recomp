@@ -342,6 +342,7 @@ int main(int argc, char **argv) {
             nsidw = 0;
             widescreen_frame();
             if (tape_build && !intro) { M.ram[0x7F] = cfg.unlimited_lives ? 1 : 0; session_set_unlimited_lives(cfg.unlimited_lives); }
+            hostio_frame_fixes();   /* repairs a stuck state of the original (invisible enemies), see hostio.c */
             if (machine_run_frame() < 0) break;
             session_frame();
             hint_frame();

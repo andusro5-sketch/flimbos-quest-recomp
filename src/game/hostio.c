@@ -55,4 +55,26 @@ static u8 read_keys(u8 col, u16 pc) {
     return rows;
 }
 
+/* A stuck state in the original game (tape build addresses).
+ * When Flimbo (re)appears, a short state runs ($46D4: $57 = 16, counted down once per object pass). When $57
+ * reaches $4CA6 (12), $41B9 sets $4B = $80, plus $40 if bit 2 of entry $6C of the script that $57 selects is set. With
+ * $57 = 12 that script pointer comes from one entry past the end of the 12-entry tables at $4DF3/$4E09, so bit $40
+ * depends on whatever memory that happens to point at. Each object pass then ORs that bit, as bit 7, into $56
+ * ($46A1), and nothing ever clears $56's high bits again, not even a new game. With $56 bit 7 set, the object sort
+ * ($4932) stores its own loop counter ($FA-$FF) as object numbers: the sprite multiplexer shows no enemies while
+ * they still move and collide, the target picture shows garbage, and per-object tables get overwritten through
+ * those bad numbers.
+ * Once that state is over ($57 below $4CA6), this clears $4B bit 6 and $56's high bits and puts the sort tables back in
+ * order. $4B bit 7, which the game sets every time and rewrites at each appearance, is left alone. */
+int hostio_frame_fixes(void) {
+    if (build != BUILD_TAPE) return 0;
+    u8 *r = M.ram;
+    if (!((r[0x4B] & 0x40) || (r[0x56] & 0xF0)) || r[0x57] >= r[0x4CA6]) return 0;
+    r[0x4B] &= 0xBF; r[0x56] &= 0x0F;
+    int bad = 0;
+    for (int i = 0; i < 6; i++) if (r[0x340 + i] > 5 || r[0x4CD2 + i] > 5 || r[0x4CD8 + i] > 5) bad = 1;
+    if (bad) for (int i = 0; i < 6; i++) r[0x340 + i] = r[0x4CD2 + i] = r[0x4CD8 + i] = (u8)i;
+    return 1;
+}
+
 void hostio_install(void) { H.read_joy2 = read_joy2; H.read_keys = read_keys; }

@@ -125,6 +125,7 @@ int main(int argc, char **argv) {
         cur_frame = fr;
         for (int k = 0; k < npoke; k++) if (pokes[k].frame == fr) M.ram[pokes[k].addr] = pokes[k].val;
         widescreen_frame();
+        hostio_frame_fixes();
         if (machine_run_frame() < 0) return 2;
         session_frame();
         hint_frame();

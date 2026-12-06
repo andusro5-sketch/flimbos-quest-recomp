@@ -65,6 +65,13 @@ Other recordings of the same tape should work too; the extractor reports a finge
 Disk images of later cracked releases (`.d64`) are still accepted as a fallback, but they contain a
 different, later build of the game (e.g. different item texts) and are not the reference.
 
+## One fix to the original game
+The port runs the 1990 game's own code unchanged, with one exception. When Flimbo appears, the game can read one
+entry past the end of a table and set a flag it never clears again (not even with a new game). From then on the
+enemies stay invisible while still moving and hurting you, the target picture shows garbage, and the hint arrow
+points at nothing. The port clears that flag once the moment has passed and puts the game's sprite order back
+(`hostio_frame_fixes` in `src/game/hostio.c` explains the details). In normal play it never changes anything.
+
 ## Controls
 See [`docs/CONTROLS.md`](docs/CONTROLS.md). In short: D-pad/stick to move, **A / Cross to jump**,
 **X / Square to shoot**, Start to pause. Jump is a separate button: up on the stick no longer jumps,

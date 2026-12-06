@@ -175,6 +175,7 @@ static int run(unsigned seed, long max_per_level, RunStats *st) {
             fprintf(stderr, "leak f%ld lv%d out %d alive %d letters %d lives %d\n", fr, lv, out, act, letters(), M.ram[0x2AF]);
         }
         input_update(&d);
+        if (!getenv("PT_NOFIX")) hostio_frame_fixes();
         if (machine_run_frame() < 0) { st->traps++; break; }
         if (getenv("PT_OBJ") && fr % 300 == 0 && fr < 3000) {
             fprintf(stderr, "f%ld lv%d active:", fr, lv); for (int i = 0; i < 6; i++) fprintf(stderr, " %02x", M.ram[0x37E + i]);
