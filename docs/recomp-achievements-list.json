@@ -1,0 +1,245 @@
+{
+  "format": 1,
+  "game": "flimbos-quest",
+  "source": "events",
+  "versions": ">=0.4.0",
+  "voids": [],
+  "achievements": [
+    {
+      "id": 1,
+      "title": "Level 1 Cleared",
+      "description": "Complete level 1",
+      "points": 5,
+      "event": "level1",
+      "type": "progression"
+    },
+    {
+      "id": 2,
+      "title": "Level 2 Cleared",
+      "description": "Complete level 2",
+      "points": 5,
+      "event": "level2",
+      "type": "progression"
+    },
+    {
+      "id": 3,
+      "title": "Level 3 Cleared",
+      "description": "Complete level 3",
+      "points": 5,
+      "event": "level3",
+      "type": "progression"
+    },
+    {
+      "id": 4,
+      "title": "Level 4 Cleared",
+      "description": "Complete level 4",
+      "points": 10,
+      "event": "level4",
+      "type": "progression"
+    },
+    {
+      "id": 5,
+      "title": "Level 5 Cleared",
+      "description": "Complete level 5",
+      "points": 10,
+      "event": "level5",
+      "type": "progression"
+    },
+    {
+      "id": 6,
+      "title": "Level 6 Cleared",
+      "description": "Complete level 6",
+      "points": 10,
+      "event": "level6",
+      "type": "progression"
+    },
+    {
+      "id": 7,
+      "title": "Level 7 Cleared",
+      "description": "Complete level 7",
+      "points": 25,
+      "event": "level7",
+      "type": "progression"
+    },
+    {
+      "id": 8,
+      "title": "Quest Complete",
+      "description": "Reach the ending",
+      "points": 50,
+      "event": "quest",
+      "type": "win"
+    },
+    {
+      "id": 9,
+      "title": "Flawless",
+      "description": "Complete a level without losing a life",
+      "points": 10,
+      "event": "flawless"
+    },
+    {
+      "id": 10,
+      "title": "Shopper",
+      "description": "Buy something in the shop",
+      "points": 5,
+      "event": "shopper"
+    },
+    {
+      "id": 11,
+      "title": "Savings",
+      "description": "Have 10000 pounds at once",
+      "points": 10,
+      "event": "savings"
+    },
+    {
+      "id": 12,
+      "title": "High Roller",
+      "description": "Score 100000 points",
+      "points": 25,
+      "event": "highroller"
+    },
+    {
+      "id": 13,
+      "title": "Hall Of Fame",
+      "description": "Get onto the high-score table",
+      "points": 10,
+      "event": "halloffame"
+    },
+    {
+      "id": 14,
+      "title": "Speed Demon",
+      "description": "Finish the game in under 30 minutes",
+      "points": 50,
+      "event": "speed"
+    },
+    {
+      "id": 15,
+      "title": "No Help Needed",
+      "description": "Clear a level before the hint arrow",
+      "points": 10,
+      "event": "nohelp"
+    },
+    {
+      "id": 16,
+      "title": "Sharp Eyes",
+      "description": "Find a scroll within 60 seconds",
+      "points": 10,
+      "event": "sharpeyes"
+    },
+    {
+      "id": 17,
+      "title": "Code Breaker",
+      "description": "Clear a level with no letters bought",
+      "points": 10,
+      "event": "codebreaker"
+    },
+    {
+      "id": 18,
+      "title": "Full Set",
+      "description": "Finish without buying a single letter",
+      "points": 50,
+      "event": "fullset"
+    },
+    {
+      "id": 19,
+      "title": "Against The Clock",
+      "description": "Clear a level with under 1 minute left",
+      "points": 10,
+      "event": "againstclock"
+    },
+    {
+      "id": 20,
+      "title": "Photo Finish",
+      "description": "Clear a level with under 10 s left",
+      "points": 25,
+      "event": "photofinish"
+    },
+    {
+      "id": 21,
+      "title": "Iron Flimbo",
+      "description": "Finish the game without losing a life",
+      "points": 50,
+      "event": "iron"
+    },
+    {
+      "id": 22,
+      "title": "Purist",
+      "description": "Finish in 4:3 with no hint arrow",
+      "points": 25,
+      "event": "purist"
+    },
+    {
+      "id": 23,
+      "title": "Window Shopper",
+      "description": "Walk into the shop with no money",
+      "points": 5,
+      "event": "windowshopper"
+    },
+    {
+      "id": 24,
+      "title": "Big Spender",
+      "description": "Spend 5000 pounds in one game",
+      "points": 10,
+      "event": "bigspender"
+    },
+    {
+      "id": 25,
+      "title": "Miser",
+      "description": "Finish the game without buying",
+      "points": 25,
+      "event": "miser"
+    },
+    {
+      "id": 26,
+      "title": "Rich Pickings",
+      "description": "Collect 1000 pounds on one level",
+      "points": 10,
+      "event": "richpickings"
+    },
+    {
+      "id": 27,
+      "title": "Second Wind",
+      "description": "Lose a life, then clear on your last",
+      "points": 10,
+      "event": "secondwind"
+    },
+    {
+      "id": 28,
+      "title": "Persistence",
+      "description": "Play 10 games",
+      "points": 5,
+      "event": "persistence",
+      "bonus": true
+    },
+    {
+      "id": 29,
+      "title": "Night Owl",
+      "description": "Play between midnight and 4am",
+      "points": 5,
+      "event": "nightowl",
+      "bonus": true
+    },
+    {
+      "id": 30,
+      "title": "For Ricard",
+      "description": "Finish the quest. For my friend",
+      "points": 10,
+      "event": "ricard",
+      "bonus": true
+    }
+  ],
+  "leaderboards": [
+    {
+      "id": 1,
+      "title": "High Score",
+      "description": "Score at the end of a game",
+      "format": "score"
+    },
+    {
+      "id": 2,
+      "title": "Fastest Quest",
+      "description": "Whole game, new game to the ending",
+      "format": "millisecs",
+      "lower_is_better": true
+    }
+  ]
+}

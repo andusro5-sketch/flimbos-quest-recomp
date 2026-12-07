@@ -17,6 +17,9 @@
 #include "game/hint.h"
 #include "game/hostio.h"
 #include <time.h>
+#ifdef FLIMBO_RL_ACH
+#include "rl_achievements.h"
+#endif
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -82,6 +85,9 @@ void session_format_time(long f, char *out, int n) {
 static void toast(const char *msg) { snprintf(S.toast, sizeof S.toast, "%s", msg); S.toast_frames = 200; }
 
 static void unlock(int a) {
+#ifdef FLIMBO_RL_ACH
+    if (S.achievements && !S.cheated && !S.unlocked[a]) rl_ach_event(achievement_info[a].id);   /* RecompLauncher */
+#endif
     if (!S.achievements || S.unlocked[a] || S.cheated) return;
     S.unlocked[a] = 1;
     char m[48]; snprintf(m, sizeof m, "* %s *", achievement_info[a].name); toast(m);
@@ -122,6 +128,9 @@ static void watch(u16 a, u8 v) {
             S.running = 0;
             long score = bcd3(0x02A8);
             if (score > hs_lowest()) unlock(ACH_HALL_OF_FAME);
+#ifdef FLIMBO_RL_ACH
+            if (!S.cheated) rl_ach_lboard(1, (int32_t)score);   /* leaderboard 1: high score */
+#endif
         }
         break;
     case 0x2646:                                   /* a door is entered ($15 = 1 sends the game there) */
@@ -155,6 +164,12 @@ static void watch(u16 a, u8 v) {
                 if (!spent_game) unlock(ACH_MISER);
                 if (S.run_frames < (long)(30 * 60 * SESSION_FPS)) unlock(ACH_SPEED);
                 if (record && S.toast_frames <= 0) toast("NEW BEST TIME!");
+#ifdef FLIMBO_RL_ACH
+                if (!S.cheated) {
+                    rl_ach_lboard(1, (int32_t)bcd3(0x02A8));                                 /* high score */
+                    rl_ach_lboard(2, (int32_t)(S.run_frames * 1000 / SESSION_FPS));           /* fastest quest, ms */
+                }
+#endif
             }
             session_save();
         }
@@ -168,6 +183,9 @@ void session_init(const char *path) {
     S.show_timer = keep[0]; S.show_progress = keep[1]; S.achievements = keep[2]; S.save_hiscores = keep[3];
     snprintf(save_path, sizeof save_path, "%s", path ? path : "");
     machine_write_observer = watch;
+#ifdef FLIMBO_RL_ACH
+    { static int once; if (!once) { once = 1; rl_ach_set_info("flimbos-quest", FLIMBO_VERSION); rl_ach_init("", NULL, NULL); } }
+#endif
     FILE *f = path ? fopen(path, "r") : NULL;
     if (!f) return;
     char line[512];
@@ -190,6 +208,10 @@ void session_init(const char *path) {
         }
     }
     fclose(f);
+#ifdef FLIMBO_RL_ACH
+    rl_ach_save_loaded();                          /* what the save already had counts, but as earlier */
+    for (int i = 0; i < ACH_COUNT; i++) if (S.unlocked[i]) rl_ach_event_earlier(achievement_info[i].id);
+#endif
 }
 
 void session_after_boot(void) {
@@ -211,8 +233,26 @@ int session_save(void) {
     return 0;
 }
 
+#ifdef FLIMBO_RL_ACH
+/* RecompLauncher: the "now playing" line, sent when it changes */
+static void rl_presence(void) {
+    char p[64];
+    if (S.running) {
+        int lv = M.ram[0x998C], need = M.ram[0x7401 + (lv & 7)];
+        snprintf(p, sizeof p, "Level %d of 7, code %d/%d", lv + 1, M.ram[0x276F], need);
+    } else if (S.finished) snprintf(p, sizeof p, "Saved Pearly!");
+    else snprintf(p, sizeof p, "On the title screen");
+    rl_ach_presence(p);
+}
+#endif
+
 void session_frame(void) {
     frame_counter++;
+#ifdef FLIMBO_RL_ACH
+    rl_ach_frame();
+    if (frame_counter % 50 == 0) rl_presence();
+    { static int told; if (lives_cheat && S.running && !told) { rl_ach_casual("cheats"); told = 1; } }
+#endif
     if (lives_cheat && S.running) S.cheated = 1;
     if (S.running) S.run_frames++;
     if (S.toast_frames > 0) S.toast_frames--;

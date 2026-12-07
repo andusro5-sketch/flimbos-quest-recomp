@@ -33,6 +33,30 @@ add_library(flimbo_core STATIC
   src/game/boot.c src/game/boot_tape.c src/game/hostio.c src/game/ported.c src/game/shadow.c src/game/recomp_rt.c ${FLIMBO_RECOMP_SRC} src/game/widescreen.c src/game/session.c src/game/hint.c src/hud/font.c src/frontend/menu.c
   src/input.c src/settings.c)
 target_include_directories(flimbo_core PUBLIC src)
+set(FLIMBO_VERSION "0.4.0")
+target_compile_definitions(flimbo_core PUBLIC FLIMBO_VERSION="${FLIMBO_VERSION}")
+
+# Recomp Achievements (github.com/elripalda/RecompAchievements): reports this port's own achievements,
+# leaderboards and "now playing" to RecompLauncher. Used under the GPL-3.0, as its licence allows for
+# GPL games. Every call returns at once when the game was not started by the launcher.
+option(FLIMBO_RECOMP_ACHIEVEMENTS "Report achievements to RecompLauncher" ON)
+if(FLIMBO_RECOMP_ACHIEVEMENTS)
+  include(FetchContent)
+  FetchContent_Declare(rlach GIT_REPOSITORY https://github.com/elripalda/RecompAchievements.git
+                       GIT_TAG 89f4c47bbf52bdb0e786273b970b51e8d3a5c075)
+  FetchContent_GetProperties(rlach)
+  if(NOT rlach_POPULATED)
+    FetchContent_Populate(rlach)
+  endif()
+  add_subdirectory(${rlach_SOURCE_DIR}/sdk ${rlach_BINARY_DIR} EXCLUDE_FROM_ALL)
+  if(MSVC)
+    target_compile_options(rl_achievements PRIVATE /W0)
+  else()
+    target_compile_options(rl_achievements PRIVATE -w)
+  endif()
+  target_link_libraries(flimbo_core PUBLIC rl_achievements)
+  target_compile_definitions(flimbo_core PUBLIC FLIMBO_RL_ACH=1)
+endif()
 
 add_executable(flimbo-extract src/tools/extract_main.c)
 target_link_libraries(flimbo-extract flimbo_core)

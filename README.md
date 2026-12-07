@@ -72,6 +72,16 @@ enemies stay invisible while still moving and hurting you, the target picture sh
 points at nothing. The port clears that flag once the moment has passed and puts the game's sprite order back
 (`hostio_frame_fixes` in `src/game/hostio.c` explains the details). In normal play it never changes anything.
 
+## Achievements in RecompLauncher
+
+The 30 achievements in the Extras menu are also reported to [RecompLauncher](https://recomplauncher.com)'s
+Recomp Achievements, using the [RecompAchievements](https://github.com/elripalda/RecompAchievements) library
+(fetched at build time, pinned to one commit). The list it uses is `docs/recomp-achievements-list.json`, with two
+leaderboards: high score and fastest quest. Achievements you already had in your save are sent as earlier unlocks,
+and a game with unlimited lives counts as casual. Outside the launcher the library does nothing. Set
+`RL_ACH_TEST=docs/recomp-achievements-list.json` to see what would be sent, or build with
+`-DFLIMBO_RECOMP_ACHIEVEMENTS=OFF` to leave it out.
+
 ## Controls
 See [`docs/CONTROLS.md`](docs/CONTROLS.md). In short: D-pad/stick to move, **A / Cross to jump**,
 **X / Square to shoot**, Start to pause. Jump is a separate button: up on the stick no longer jumps,
