@@ -124,6 +124,39 @@ static void make_dir(const char *p) {
 #endif
 }
 
+/* RecompLauncher's one-time setup step: --prepare --data DIR side_a.tap side_b.tap
+ * reads the cassette into DIR without opening a window, reporting "progress <0..1> <text>" lines;
+ * a tape that is not right is reported as "wrong-input <id> <reason>" with a non-zero exit */
+static void prepare_progress(const char *what, int pct) {
+    printf("progress %.2f Reading your cassette: %s\n", pct / 100.0, what); fflush(stdout);
+}
+static int prepare(const char *data, int argc, char **argv) {
+    char tpath[1024], lpath[1024], err[256] = "", err2[256] = "";
+    snprintf(tpath, sizeof tpath, "%sflimbo_tape.bin", data);
+    snprintf(lpath, sizeof lpath, "%sflimbo_loader.bin", data);
+    const char *taps[2] = {0}; int nt = 0;
+    for (int i = 1; i < argc; i++) if (ends_with(argv[i], ".tap") && nt < 2) taps[nt++] = argv[i];
+    if (nt < 2) {
+        printf("wrong-input %s both sides of the cassette are needed (two .tap files)\n", nt ? "side_b" : "side_a");
+        return 3;
+    }
+    if (!tape_assets_load(tpath, &TA) && (tape_loader_load(lpath), tape_loader_valid)) {
+        printf("progress 1 Already built\n"); return 0;
+    }
+    printf("progress 0 Reading your cassette\n"); fflush(stdout);
+    if (tape_extract(taps[0], taps[1], &TA, prepare_progress, err, sizeof err) &&
+        tape_extract(taps[1], taps[0], &TA, prepare_progress, err2, sizeof err2)) {   /* either order */
+        /* "side A: ..." is about the first file; anything later is about the level data on side B */
+        const char *bad = strstr(err, taps[0]) ? "side_a" : strstr(err, taps[1]) ? "side_b"
+                        : !strncmp(err, "side A", 6) ? "side_a" : "side_b";
+        printf("wrong-input %s %s\n", bad, err);
+        return 3;
+    }
+    if (tape_assets_save(tpath, &TA) || tape_loader_save(lpath)) { printf("could not write to %s\n", data); return 4; }
+    printf("progress 1 Ready to play\n");
+    return 0;
+}
+
 static int load_or_extract(const char *base, const char *data, int argc, char **argv) {
     char tpath[1024], dpath[1024], err[256];
     snprintf(tpath, sizeof tpath, "%sflimbo_tape.bin", data);
@@ -191,7 +224,6 @@ static int load_or_extract(const char *base, const char *data, int argc, char **
 }
 
 int main(int argc, char **argv) {
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) < 0) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
     char *base = SDL_GetBasePath(); if (!base) base = SDL_strdup("./");
     {   /* inside an AppImage the program's folder is a read-only mount: use the folder the AppImage is in */
         const char *ai = getenv("APPIMAGE"); const char *sl = ai ? strrchr(ai, '/') : NULL;
@@ -210,6 +242,8 @@ int main(int argc, char **argv) {
         snprintf(data, sizeof data, "%s%s", dd, sep ? "" : "/");
         make_dir(data);
     } else snprintf(data, sizeof data, "%s", base);
+    for (int i = 1; i < argc; i++) if (!strcmp(argv[i], "--prepare")) { int rc = prepare(data, argc, argv); fflush(stdout); return rc; }   /* no window */
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) < 0) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
     static Settings cfg; char ini[1024]; int bad = 0;
     settings_default(&cfg);
     snprintf(ini, sizeof ini, "%sflimbo.ini", data);

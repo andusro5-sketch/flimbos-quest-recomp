@@ -38,6 +38,8 @@ can install it, ask for the two `.tap` files (with a "verified" badge for the kn
 every setting (display, extras, sound, key and button bindings) on the game's page. Under the launcher,
 settings, saves and the prepared game data live in the launcher's `recompdata` folder
 (`--data <folder>` or `RECOMPLAUNCHER_DATA`); started on its own, the game keeps them next to the program.
+The launcher reads the cassette once during setup (`--prepare --data <folder> <side A> <side B>`, no window),
+so the first start is instant.
 
 ### Requirements
 - Windows 10 or 11, 64-bit.

@@ -57,6 +57,26 @@
       ]
     }
   ],
+  "prepare": {
+    "program": [
+      "Flimbos Quest.exe",
+      "FlimbosQuest-x86_64.AppImage",
+      "AppRun"
+    ],
+    "args": [
+      "--prepare",
+      "--data",
+      "{data}",
+      "{input:side_a}",
+      "{input:side_b}"
+    ],
+    "label": "Reading your cassette",
+    "done": [
+      "{data}/flimbo_tape.bin",
+      "{data}/flimbo_loader.bin"
+    ],
+    "keeps_copy": false
+  },
   "start": {
     "program": [
       "Flimbos Quest.exe",
