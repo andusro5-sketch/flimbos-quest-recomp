@@ -63,7 +63,8 @@ static u8 hs_saved[HS_LEN]; static int hs_have;
 static int life_lost_this_level, prev_money_valid; static long prev_money;
 static long frame_counter;
 static int lives_cheat;
-static int hint_seen_game;   /* the scroll hint arrow has come up in this game: it counts like unlimited lives */
+static int hint_seen_game;
+static int next_game_marked;   /* the scroll hint arrow has come up in this game: it counts like unlimited lives */
 /* per game / per level bookkeeping for the achievements */
 static int lost_any_life, extras_used, extras_on_now, bought_letter_level, bought_letter_game, game_letters_prev = -1;
 static long spent_game, gained_level, last_spend_frame = -1000000, last_timer_secs = -1;
@@ -83,6 +84,14 @@ void session_format_time(long f, char *out, int n) {
 }
 
 static void toast(const char *msg) { snprintf(S.toast, sizeof S.toast, "%s", msg); S.toast_frames = 200; }
+static void mark_casual(const char *why) {
+#ifdef FLIMBO_RL_ACH
+    rl_ach_casual(why);
+#else
+    (void)why;
+#endif
+}
+void session_mark_next_game(void) { next_game_marked = 1; }
 
 static void unlock(int a) {
 #ifdef FLIMBO_RL_ACH
@@ -117,6 +126,10 @@ static void watch(u16 a, u8 v) {
         if (a != 0x02AF) break;
         S.running = 1; S.finished = 0; S.cheated = lives_cheat; S.run_frames = 0; S.level_start = 0; S.level = 0;
         hint_reset(); hint_seen_game = 0;        /* a new game starts with a clean slate for the hint too */
+        if (next_game_marked) {
+            next_game_marked = 0; S.cheated = 1; mark_casual("start");
+            if (S.achievements) toast("NO ACHIEVEMENTS THIS GAME");
+        }
         memset(S.splits, 0, sizeof S.splits); life_lost_this_level = 0; prev_money_valid = 0;
         lost_any_life = 0; extras_used = extras_on_now; bought_letter_level = bought_letter_game = 0; game_letters_prev = -1;
         spent_game = gained_level = 0; last_timer_secs = -1;

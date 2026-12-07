@@ -38,12 +38,18 @@ int main(int argc, char **argv) {
     { menu_open(&m); InputDevice sp = {0}; sp.btn_confirm = 1; sp.btn_shoot = 1; press(&m, &s, down);
       int was = s.unlimited_lives; press(&m, &s, sp); CHECK(s.unlimited_lives != was); CHECK(m.open);
       InputDevice b = {0}; b.btn_shoot = 1; CHECK(press(&m, &s, b) & MENU_CLOSED); }
+    { menu_open_page(&m, 2); for (int i = 0; i < 3; i++) press(&m, &s, down);
+      CHECK(press(&m, &s, ok) & MENU_PICKED); CHECK(m.picked == 4 && !m.open);
+      menu_open_page(&m, 2); InputDevice up = {0}; up.dpad_up = 1; press(&m, &s, up);   /* wraps to BACK */
+      int r = press(&m, &s, ok); CHECK(!(r & MENU_PICKED) && (r & MENU_CLOSED)); }
     if (argc > 1) {   /* picture for a visual check */
         static uint8_t fb[272][512]; memset(fb, 6, sizeof fb); menu_open(&m); m.sel = 2;
         menu_draw(&m, &s, &fb[0][0], 512, 512, 272, 64);
         FILE *f = fopen(argv[1], "wb"); fprintf(f, "P5 512 272 15\n"); fwrite(fb, 1, sizeof fb, f); fclose(f);
         m.page = 1; S.unlocked[0] = S.unlocked[8] = 1; memset(fb, 6, sizeof fb); menu_draw(&m, &s, &fb[0][0], 512, 512, 272, 64);
         f = fopen(argv[2], "wb"); fprintf(f, "P5 512 272 15\n"); fwrite(fb, 1, sizeof fb, f); fclose(f);
+        if (argc > 3) { menu_open_page(&m, 2); m.sel = 3; memset(fb, 6, sizeof fb); menu_draw(&m, &s, &fb[0][0], 512, 512, 272, 64);
+            f = fopen(argv[3], "wb"); fprintf(f, "P5 512 272 15\n"); fwrite(fb, 1, sizeof fb, f); fclose(f); }
     }
     printf("%d failures\n", fails);
     return fails != 0;

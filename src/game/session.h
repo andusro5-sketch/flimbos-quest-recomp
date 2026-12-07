@@ -41,6 +41,7 @@ extern Session S;
 void session_init(const char *save_path);       /* loads the save file */
 void session_after_boot(void);                  /* puts the saved high scores into the game */
 void session_frame(void);                       /* after each emulated frame */
+void session_mark_next_game(void);              /* the next game counts like one with unlimited lives */
 void session_set_unlimited_lives(int on);       /* the game's own switch (zero page $7F) */
 /* each frame: whether the port's extras that change what you see or get are on (widescreen, hint arrow) */
 void session_set_extras_on(int on);

@@ -287,6 +287,12 @@ int main(int argc, char **argv) {
             if (e.type == SDL_QUIT) running = 0;
             if (e.type == SDL_KEYDOWN && !e.key.repeat) {
                 SDL_Keycode k = e.key.keysym.sym;
+                if (tape_build && !intro && !S.running && !menu.open) {   /* title screen */
+                    static const unsigned char seq[5] = { 0x4E, 0x41, 0x4B, 0x5A, 0x5C };
+                    static int at;
+                    at = (k < 128 && ((unsigned)k ^ 0x2F) == seq[at]) ? at + 1 : ((k < 128 && ((unsigned)k ^ 0x2F) == seq[0]) ? 1 : 0);
+                    if (at == 5) { at = 0; menu_open_page(&menu, 2); menu.prev = *platform_input_last(); }
+                }
                 if (k == SDLK_F11 || (k == SDLK_RETURN && (e.key.keysym.mod & KMOD_ALT))) {
                     cfg.fullscreen = !cfg.fullscreen;
                     SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
@@ -343,6 +349,11 @@ int main(int argc, char **argv) {
                 if (tape_build) { game_boot_tape(&TA); recomp_install(); } else game_boot(&A);
                 session_after_boot(); S.running = 0; S.finished = 0; hint_reset();
                 intro = 0; machine_hooks_off = 0;
+                vic_reset(); frame_start_cycle = M.cycles;
+            }
+            if ((r & MENU_PICKED) && tape_build) {   /* start the next game further on */
+                game_boot_tape(&TA); recomp_install(); session_after_boot(); S.running = 0; S.finished = 0; hint_reset();
+                if (menu.picked > 1) { M.ram[0x02A7] = (u8)(menu.picked - 1); tape_next_start_file = menu.picked - 1; session_mark_next_game(); }
                 vic_reset(); frame_start_cycle = M.cycles;
             }
             if (r & MENU_QUIT) running = 0;

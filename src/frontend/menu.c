@@ -10,6 +10,7 @@ static const char *const labels[IT_COUNT] = { "RESUME", "UNLIMITED LIVES", "WIDE
     "SID CHIP", "VOLUME", "RUN TIMER", "LEVEL PROGRESS", "SCROLL HINT", "LOADING SCREEN", "ACHIEVEMENTS", "RESTART GAME", "QUIT" };
 
 void menu_open(Menu *m) { m->open = 1; m->sel = 0; m->page = 0; m->repeat = 0; m->top = 0; m->armed = -1; }
+void menu_open_page(Menu *m, int page) { menu_open(m); m->page = page; m->picked = 0; }
 
 static void value(const Settings *s, int i, char *o, int n) {
     o[0] = 0;
@@ -69,6 +70,14 @@ int menu_update(Menu *m, Settings *s, const InputDevice *d) {
     /* confirm only: jump is W/Up on the keyboard, so it would also move the selection (Up from RESUME wraps
      * round to QUIT and chose it in the same frame). A key bound to both confirm and shoot (Space) confirms. */
     int ok = EDGE(btn_confirm), back = EDGE(btn_back) || EDGE(btn_menu) || (EDGE(btn_shoot) && !d->btn_confirm);
+    if (m->page == 2) {                     /* 1-7, then BACK */
+        if (eu) m->sel = (m->sel + 7) % 8;
+        if (ed) m->sel = (m->sel + 1) % 8;
+        if (ok && m->sel < 7) { m->picked = m->sel + 1; m->open = 0; r |= MENU_CLOSED | MENU_PICKED; }
+        else if (ok || back) { m->open = 0; r |= MENU_CLOSED; }
+        m->prev = *d;
+        return r;
+    }
     if (m->page == 1) {                     /* achievements list */
         if (eu && m->top > 0) m->top--;
         if (ed && m->top < ACH_COUNT - 8) m->top++;
@@ -183,6 +192,19 @@ void menu_draw(const Menu *m, const Settings *s, uint8_t *fb, int pitch, int w, 
             }
         }
         
+        return;
+    }
+    if (m->page == 2) {
+        int bh = 8 * 14 + 52, by = 136 - bh / 2;
+        scroll(fb, pitch, w, h, bx, by, bw, bh);
+        heading(fb, pitch, w, h, cx, by + 20, "SECRET PASSAGE");
+        for (int i = 0; i < 8; i++) {
+            int y = by + 36 + i * 14, sel = i == m->sel;
+            char t[16]; if (i < 7) snprintf(t, sizeof t, "LEVEL %d", i + 1); else snprintf(t, sizeof t, "BACK");
+            if (sel) for (int yy = y - 3; yy < y + 10; yy++)
+                for (int xx = cx - 50 + (int)(noise(2, yy) % 2); xx < cx + 50 - (int)(noise(3, yy) % 2); xx++) px(fb, pitch, w, h, xx, yy, 9);
+            font_draw(fb, pitch, w, h, cx - font_text_width(t) / 2, y, t, sel ? 1 : 0, -1);
+        }
         return;
     }
     int bh = IT_COUNT * 12 + 52, by = 136 - bh / 2;

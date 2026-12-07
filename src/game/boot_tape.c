@@ -9,8 +9,14 @@
 
 static const TapeAssets *tape_assets;
 
+int tape_next_start_file = -1;
+
 static int native_cassette_load(void) {
     int file = M.x & 7;
+    if (file == 0 && tape_next_start_file > 0) {   /* a new game reloads level 1 ($7993); start further on */
+        file = tape_next_start_file; tape_next_start_file = -1;
+        M.ram[0x02A7] = (u8)(file + 1);
+    }
     tape_level_apply(tape_assets, file);
     machine_rts();
     return 6;
