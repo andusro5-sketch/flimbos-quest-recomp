@@ -2,6 +2,7 @@
  * its first level-load call ($7500) and replaces only the cassette loader ($7660, X = file) with a native
  * routine that applies exactly what the original loader writes (captured by tape_extract). Everything else,
  * including the level relocation code at $7500/$7503/$75B9, runs as the original program. */
+#include "mods/mods.h"
 #include "game.h"
 #include "hostio.h"
 #include "../c64/machine.h"
@@ -10,6 +11,7 @@
 static const TapeAssets *tape_assets;
 
 int tape_next_start_file = -1;
+int tape_level_modded;
 
 static int native_cassette_load(void) {
     int file = M.x & 7;
@@ -18,6 +20,7 @@ static int native_cassette_load(void) {
         M.ram[0x02A7] = (u8)(file + 1);
     }
     tape_level_apply(tape_assets, file);
+    tape_level_modded = mods_apply(file, M.ram);   /* a custom level from the mods folder, if there is one */
     machine_rts();
     return 6;
 }

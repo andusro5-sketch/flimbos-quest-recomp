@@ -30,7 +30,7 @@ endif()
 add_library(flimbo_core STATIC
   src/c64/machine.c src/c64/vic.c
   src/assets/assets.c src/assets/tape.c
-  src/game/boot.c src/game/boot_tape.c src/game/hostio.c src/game/ported.c src/game/shadow.c src/game/recomp_rt.c ${FLIMBO_RECOMP_SRC} src/game/widescreen.c src/game/session.c src/game/hint.c src/hud/font.c src/frontend/menu.c
+  src/game/boot.c src/game/boot_tape.c src/game/hostio.c src/game/ported.c src/game/shadow.c src/game/recomp_rt.c ${FLIMBO_RECOMP_SRC} src/game/widescreen.c src/game/session.c src/game/hint.c src/hud/font.c src/frontend/menu.c src/mods/mods.c
   src/input.c src/settings.c)
 target_include_directories(flimbo_core PUBLIC src)
 set(FLIMBO_VERSION "0.4.4")
@@ -80,6 +80,9 @@ add_test(NAME settings COMMAND test_settings)
 add_executable(test_menu tests/test_menu.c)
 target_link_libraries(test_menu flimbo_core)
 add_test(NAME menu COMMAND test_menu)
+add_executable(test_mods tests/test_mods.c)
+target_link_libraries(test_mods flimbo_core)
+add_test(NAME mods COMMAND test_mods)
 add_executable(lockstep_boot tests/lockstep_boot.c)
 target_link_libraries(lockstep_boot flimbo_core)
 # needs data you supply yourself:  ctest -C Release  with FLIMBO_TEST_ASSETS / FLIMBO_TEST_LEVELDIR set

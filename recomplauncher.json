@@ -110,8 +110,14 @@
       {
         "path": "{data}"
       }
+    ],
+    "mods": [
+      {
+        "path": "{data}/mods"
+      }
     ]
   },
+  "mods": {},
   "saves": [
     "{data}/flimbo_save.txt"
   ],
@@ -120,6 +126,12 @@
       "id": "open_data",
       "label": "Open the settings and saves folder",
       "open": "data"
+    },
+    {
+      "id": "open_mods",
+      "label": "Open Mods Folder",
+      "help": "Custom levels made with the original level editor. Each mod goes in its own folder; see HOW TO ADD LEVELS.txt there.",
+      "open": "mods"
     }
   ],
   "groups": [

@@ -10,6 +10,7 @@
  *   $84B6  high-score table: 6 x (rank 3, name 3, score 6 screen codes)
  */
 #include "session.h"
+#include "game.h"
 #include "c64/machine.h"
 #include "c64/vic.h"
 #include "hud/font.h"
@@ -273,6 +274,7 @@ void session_frame(void) {
     { static int told; if (lives_cheat && S.running && !told) { rl_ach_casual("cheats"); told = 1; } }
 #endif
     if (lives_cheat && S.running) S.cheated = 1;
+    if (S.running && tape_level_modded && !S.cheated) session_mark_this_game();   /* a custom level: like unlimited lives */
     if (S.running && hint_used_this_level && !hint_seen_game) {
         hint_seen_game = 1;
         if (!S.cheated && S.achievements) toast("HINT USED: NO ACHIEVEMENTS THIS GAME");

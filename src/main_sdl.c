@@ -17,6 +17,7 @@
 #endif
 #include "c64/machine.h"
 #include "c64/vic.h"
+#include "mods/mods.h"
 #include "game/game.h"
 #include "game/hostio.h"
 #include "input.h"
@@ -251,6 +252,30 @@ int main(int argc, char **argv) {
     sid_model = cfg.sid_model;
     S.show_timer = cfg.show_timer; S.show_progress = cfg.show_progress; S.achievements = cfg.achievements; S.save_hiscores = cfg.save_hiscores;
     hint_opt.enabled = cfg.hint; hint_opt.delay_seconds = cfg.hint_delay;
+    {   /* custom levels: <data>/mods/<any folder>/level3.lv etc. (made with the original level editor) */
+        char md[1024], how[1100]; snprintf(md, sizeof md, "%smods", data); make_dir(md);
+        snprintf(how, sizeof how, "%s/HOW TO ADD LEVELS.txt", md);
+        FILE *hf = fopen(how, "r");
+        if (hf) fclose(hf);
+        else if ((hf = fopen(how, "w"))) {
+            fputs("Custom levels for Flimbo's Quest\n"
+                  "================================\n\n"
+                  "Put each mod in its own folder here, for example:\n\n"
+                  "    mods/My Castle/level3.lv\n"
+                  "    mods/My Castle/level3.ch\n"
+                  "    mods/My Castle/level3.co\n\n"
+                  "These are the three files the original Flimbo's Quest level editor saves (LV>, CH> and CO>),\n"
+                  "renamed: levelN.lv is the map, background and colours; levelN.ch the tiles; levelN.co the tile\n"
+                  "colours and where you can stand. N is the level it replaces, 1 to 7. A mod can replace any of\n"
+                  "the three; the rest of that level, with its creatures and items, stays the original's.\n\n"
+                  "Folders are read in name order, so a later folder wins. Remove a folder to turn its mod off.\n"
+                  "A game played on a custom level earns no achievements and goes on no leaderboard.\n\n"
+                  "The editor: https://github.com/lvanderdonk/FlimboLevelEditor\n", hf);
+            fclose(hf);
+        }
+        int n = mods_scan(md, NULL);
+        if (n) fprintf(stderr, "mods: custom versions of %d level%s\n", n, n == 1 ? "" : "s");
+    }
     char savep[1024]; snprintf(savep, sizeof savep, "%sflimbo_save.txt", data);
     session_init(savep);
 

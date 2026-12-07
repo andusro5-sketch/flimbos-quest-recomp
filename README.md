@@ -74,6 +74,11 @@ enemies stay invisible while still moving and hurting you, the target picture sh
 points at nothing. The port clears that flag once the moment has passed and puts the game's sprite order back
 (`hostio_frame_fixes` in `src/game/hostio.c` explains the details). In normal play it never changes anything.
 
+## Custom levels
+
+Levels made with the original level editor (published by the game's programmer) can be put in a `mods` folder;
+see [docs/MODS.md](docs/MODS.md). RecompLauncher shows an **Open Mods Folder** button for it.
+
 ## Achievements in RecompLauncher
 
 The 29 achievements in the Extras menu are also reported to [RecompLauncher](https://recomplauncher.com)'s

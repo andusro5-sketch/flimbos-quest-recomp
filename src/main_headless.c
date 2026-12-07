@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "mods/mods.h"
 #include "c64/machine.h"
 #include "c64/vic.h"
 #include "game/game.h"
@@ -72,6 +73,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "-shot")) { char *s = argv[++i]; shots[nshot].frame = atol(s); snprintf(shots[nshot].path, 256, "%s", strchr(s, ':') + 1); nshot++; }
         else if (!strcmp(argv[i], "-sidlog")) sidlog = fopen(argv[++i], "w");
         else if (!strcmp(argv[i], "-level")) start_level = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "-mods")) { int n = mods_scan(argv[++i], NULL); fprintf(stderr, "mods: %d level(s)\n", n); }
         else if (!strcmp(argv[i], "-r")) { rseed = (unsigned)atoi(argv[++i]) * 2654435761u + 1; rmode = 1; }
         else if (!strcmp(argv[i], "-cov")) { covpath = argv[++i]; cov = calloc(65536, 1); FILE *cf = fopen(covpath, "rb"); if (cf) { if (fread(cov, 1, 65536, cf)) {} fclose(cf); } }
         else if (!strcmp(argv[i], "-shadow")) shadow_enable(1);
