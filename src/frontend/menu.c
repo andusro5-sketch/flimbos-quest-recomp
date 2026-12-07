@@ -94,10 +94,70 @@ int menu_update(Menu *m, Settings *s, const InputDevice *d) {
     #undef EDGE
 }
 
-static void box(uint8_t *fb, int pitch, int w, int h, int x, int y, int bw, int bh, uint8_t fill, uint8_t edge) {
-    for (int yy = y; yy < y + bh; yy++) for (int xx = x; xx < x + bw; xx++) {
-        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-        fb[yy * pitch + xx] = (yy == y || yy == y + bh - 1 || xx == x || xx == x + bw - 1) ? edge : fill;
+/* ---- the scroll the menu is written on (C64 colours: 7 parchment, 8 tan, 9 dark brown, 0 ink) ---- */
+static void px(uint8_t *fb, int pitch, int w, int h, int x, int y, uint8_t c) {
+    if (x >= 0 && y >= 0 && x < w && y < h) fb[y * pitch + x] = c;
+}
+static unsigned noise(int x, int y) { unsigned n = (unsigned)(x * 374761393 + y * 668265263); n = (n ^ (n >> 13)) * 1274126177u; return n ^ (n >> 16); }
+
+/* a wooden roller across the scroll, 14 high from row y, with turned knobs past both edges */
+#define ROLL_H 14
+static void roller(uint8_t *fb, int pitch, int w, int h, int x, int y, int bw) {
+    static const uint8_t shade[ROLL_H] = { 0, 9, 8, 8, 10, 7, 10, 8, 8, 8, 9, 9, 9, 0 };   /* lit from above */
+    for (int r = 0; r < ROLL_H; r++) for (int xx = x - 4; xx < x + bw + 4; xx++) {
+        uint8_t c = shade[r];
+        if (c == 8 && noise(xx / 3, r + y) % 7 == 0) c = 9;               /* wood grain */
+        px(fb, pitch, w, h, xx, y + r, c);
+    }
+    for (int side = 0; side < 2; side++) {                                  /* knobs, rounded */
+        int kx = side ? x + bw + 4 : x - 13;
+        static const uint8_t kshade[9] = { 0, 9, 8, 10, 7, 10, 8, 9, 0 };
+        for (int r = -3; r < ROLL_H + 3; r++) for (int c = 0; c < 9; c++) {
+            int top = r == -3 || r == ROLL_H + 2, corner = (r == -3 || r == ROLL_H + 2) && (c < 2 || c > 6);
+            if (corner) continue;
+            uint8_t col = top ? 0 : kshade[c];
+            if (!top && (r == -2 || r == ROLL_H + 1) && (c == 0 || c == 8)) continue;
+            px(fb, pitch, w, h, kx + c, y + r, col);
+        }
+    }
+}
+
+/* parchment from the middle of the top roller to the middle of the bottom one: a warm dither of the C64's
+ * yellow and light red, aged speckles, darker frayed edges, a shadow under the top roller */
+static void scroll(uint8_t *fb, int pitch, int w, int h, int x, int y, int bw, int bh) {
+    int top = y + ROLL_H / 2, bottom = y + bh - ROLL_H / 2;
+    for (int yy = top; yy < bottom; yy++) {
+        int fray_l = noise(0, yy) % 3 == 0, fray_r = noise(1, yy) % 3 == 0;   /* uneven edges */
+        for (int xx = x + fray_l; xx < x + bw - fray_r; xx++) {
+            int d = xx - x, e = x + bw - 1 - xx, edge = d < e ? d : e;
+            int v = yy - top < bottom - 1 - yy ? yy - top : bottom - 1 - yy;
+            if (v < edge) edge = v + 2;                                      /* age the ends a little less */
+            edge += (int)(noise(xx >> 2, yy >> 2) % 3) - 1;                  /* uneven, like old paper */
+            int chk = (xx + yy) & 1, q = chk && !(yy & 1);
+            uint8_t c = 7;                                                   /* clean middle for the text */
+            if (edge < 2) c = 9;
+            else if (edge < 4) c = 8;
+            else if (edge < 7) c = chk ? 8 : 10;
+            else if (edge < 11) c = chk ? 10 : 7;
+            else if (edge < 15) c = q ? 10 : 7;
+            if (c == 7 && noise(xx, yy) % 131 == 0) c = 8;                   /* a few specks */
+            if (yy < y + ROLL_H + 3) c = yy < y + ROLL_H + 1 ? 9 : 8;      /* shadow of the roller */
+            px(fb, pitch, w, h, xx, yy, c);
+        }
+    }
+    roller(fb, pitch, w, h, x, y, bw);
+    roller(fb, pitch, w, h, x, y + bh - ROLL_H, bw);
+}
+
+/* a small flourish either side of a heading: ~o~ */
+static void heading(uint8_t *fb, int pitch, int w, int h, int cx, int y, const char *t) {
+    int tw = font_text_width(t);
+    font_draw(fb, pitch, w, h, cx - tw / 2, y, t, 2, -1);
+    for (int side = -1; side <= 1; side += 2) {
+        int x0 = side < 0 ? cx - tw / 2 - 30 : cx + tw / 2 + 6;
+        for (int i = 0; i < 24; i++) px(fb, pitch, w, h, x0 + i, y + 3 + ((i / 3) % 2), 9);
+        int dx = side < 0 ? x0 + 24 : x0 - 1;
+        px(fb, pitch, w, h, dx, y + 2, 2); px(fb, pitch, w, h, dx, y + 3, 2); px(fb, pitch, w, h, dx, y + 4, 2);
     }
 }
 
@@ -108,27 +168,36 @@ void menu_draw(const Menu *m, const Settings *s, uint8_t *fb, int pitch, int w, 
     int cx = x0 + 192, bw = 220, bx = cx - bw / 2;
     char v[32];
     if (m->page == 1) {
-        int bh = 8 * 22 + 30, by = 136 - bh / 2;
-        box(fb, pitch, w, h, bx - 20, by, bw + 40, bh, 0, 12);
-        font_draw(fb, pitch, w, h, cx - font_text_width("ACHIEVEMENTS") / 2, by + 8, "ACHIEVEMENTS", 7, -1);
+        int sw = bw + 40, sx = bx - 20, bh = 8 * 22 + 52, by = 136 - bh / 2;
+        scroll(fb, pitch, w, h, sx, by, sw, bh);
+        heading(fb, pitch, w, h, cx, by + 20, "ACHIEVEMENTS");
         for (int i = 0; i < 8 && m->top + i < ACH_COUNT; i++) {
-            int a = m->top + i, y = by + 24 + i * 22;
-            font_draw(fb, pitch, w, h, bx - 10, y, achievement_info[a].name, S.unlocked[a] ? 13 : 12, -1);
-            font_draw(fb, pitch, w, h, bx - 10, y + 9, achievement_info[a].how, S.unlocked[a] ? 15 : 11, -1);
-            if (S.unlocked[a]) font_draw(fb, pitch, w, h, bx + bw + 4, y, "*", 7, -1);
+            int a = m->top + i, y = by + 34 + i * 22, got = S.unlocked[a];
+            font_draw(fb, pitch, w, h, sx + 12, y, achievement_info[a].name, got ? 0 : 12, -1);
+            font_draw(fb, pitch, w, h, sx + 12, y + 9, achievement_info[a].how, got ? 9 : 12, -1);
+            if (got) {                                                  /* a red wax seal */
+                int sxx = sx + sw - 20, syy = y + 2;
+                for (int r = -4; r <= 4; r++) for (int c = -4; c <= 4; c++)
+                    if (r * r + c * c <= 17) px(fb, pitch, w, h, sxx + c, syy + r, (r * r + c * c > 10) ? 2 : (r < 0 && c < 0 ? 10 : 2));
+                px(fb, pitch, w, h, sxx, syy, 10);
+            }
         }
+        
         return;
     }
-    int bh = IT_COUNT * 12 + 34, by = 136 - bh / 2;
-    box(fb, pitch, w, h, bx, by, bw, bh, 0, 12);
-    font_draw(fb, pitch, w, h, cx - font_text_width("PAUSED") / 2, by + 8, "PAUSED", 7, -1);
+    int bh = IT_COUNT * 12 + 52, by = 136 - bh / 2;
+    scroll(fb, pitch, w, h, bx, by, bw, bh);
+    heading(fb, pitch, w, h, cx, by + 20, "PAUSED");
     for (int i = 0; i < IT_COUNT; i++) {
-        int y = by + 24 + i * 12, sel = i == m->sel;
-        if (sel) box(fb, pitch, w, h, bx + 4, y - 2, bw - 8, 11, 6, 6);
-        font_draw(fb, pitch, w, h, bx + 10, y, labels[i], sel ? 1 : 15, -1);
+        int y = by + 34 + i * 12, sel = i == m->sel;
+        if (sel) {                                                      /* an inked band, ragged at the ends */
+            for (int yy = y - 2; yy < y + 9; yy++)
+                for (int xx = bx + 6 + (int)(noise(2, yy) % 2); xx < bx + bw - 6 - (int)(noise(3, yy) % 2); xx++)
+                    px(fb, pitch, w, h, xx, yy, 9);
+        }
+        font_draw(fb, pitch, w, h, bx + 12, y, labels[i], sel ? 1 : 0, -1);
         value(s, i, v, sizeof v);
         if (i == m->armed) snprintf(v, sizeof v, "PRESS AGAIN");
-        if (v[0]) font_draw(fb, pitch, w, h, bx + bw - 10 - font_text_width(v), y, v, sel ? 7 : 12, -1);
+        if (v[0]) font_draw(fb, pitch, w, h, bx + bw - 12 - font_text_width(v), y, v, sel ? 7 : (i == m->armed ? 2 : 9), -1);
     }
-    (void)h;
 }
