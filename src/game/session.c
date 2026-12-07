@@ -36,7 +36,7 @@ const AchievementInfo achievement_info[ACH_COUNT] = {
     {"quest", "QUEST COMPLETE", "Reach the ending"},
     {"flawless", "FLAWLESS", "Complete a level without losing a life"},
     {"shopper", "SHOPPER", "Buy something in the shop"},
-    {"savings", "SAVINGS", "Have 10000 pounds at once"},
+    {"savings", "SAVINGS", "Have 10000 coins at once"},
     {"highroller", "HIGH ROLLER", "Score 100000 points"},
     {"halloffame", "HALL OF FAME", "Get onto the high-score table"},
     {"speed", "SPEED DEMON", "Finish the game in under 30 minutes"},
@@ -49,13 +49,12 @@ const AchievementInfo achievement_info[ACH_COUNT] = {
     {"iron", "IRON FLIMBO", "Finish the game without losing a life"},
     {"purist", "PURIST", "Finish in 4:3 with no hint arrow"},
     {"windowshopper", "WINDOW SHOPPER", "Walk into the shop with no money"},
-    {"bigspender", "BIG SPENDER", "Spend 5000 pounds in one game"},
+    {"bigspender", "BIG SPENDER", "Spend 5000 coins in one game"},
     {"miser", "MISER", "Finish the game without buying"},
-    {"richpickings", "RICH PICKINGS", "Collect 1000 pounds on one level"},
+    {"richpickings", "RICH PICKINGS", "Collect 1000 coins on one level"},
     {"secondwind", "SECOND WIND", "Lose a life, then clear on your last"},
     {"persistence", "PERSISTENCE", "Play 10 games"},
     {"nightowl", "NIGHT OWL", "Play between midnight and 4am"},
-    {"ricard", "FOR RICARD", "Finish the quest. For my friend"},
 };
 
 enum { HS = 0x84B6, HS_LEN = 72 };
@@ -157,7 +156,7 @@ static void watch(u16 a, u8 v) {
                 S.finished = 1; S.running = 0;
                 int record = !S.cheated && (!S.best_run || S.run_frames < S.best_run);
                 if (record) S.best_run = S.run_frames;
-                unlock(ACH_QUEST); unlock(ACH_RICARD);
+                unlock(ACH_QUEST);
                 if (!lost_any_life) unlock(ACH_IRON);
                 if (!extras_used) unlock(ACH_PURIST);
                 if (!bought_letter_game) unlock(ACH_FULL_SET);

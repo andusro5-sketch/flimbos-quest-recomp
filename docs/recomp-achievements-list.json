@@ -86,7 +86,7 @@
     {
       "id": 11,
       "title": "Savings",
-      "description": "Have 10000 pounds at once",
+      "description": "Have 10000 coins at once",
       "points": 10,
       "event": "savings"
     },
@@ -99,7 +99,7 @@
     },
     {
       "id": 13,
-      "title": "Hall Of Fame",
+      "title": "Hall of Fame",
       "description": "Get onto the high-score table",
       "points": 10,
       "event": "halloffame"
@@ -141,7 +141,7 @@
     },
     {
       "id": 19,
-      "title": "Against The Clock",
+      "title": "Against the Clock",
       "description": "Clear a level with under 1 minute left",
       "points": 10,
       "event": "againstclock"
@@ -177,7 +177,7 @@
     {
       "id": 24,
       "title": "Big Spender",
-      "description": "Spend 5000 pounds in one game",
+      "description": "Spend 5000 coins in one game",
       "points": 10,
       "event": "bigspender"
     },
@@ -191,7 +191,7 @@
     {
       "id": 26,
       "title": "Rich Pickings",
-      "description": "Collect 1000 pounds on one level",
+      "description": "Collect 1000 coins on one level",
       "points": 10,
       "event": "richpickings"
     },
@@ -216,14 +216,6 @@
       "description": "Play between midnight and 4am",
       "points": 5,
       "event": "nightowl",
-      "bonus": true
-    },
-    {
-      "id": 30,
-      "title": "For Ricard",
-      "description": "Finish the quest. For my friend",
-      "points": 10,
-      "event": "ricard",
       "bonus": true
     }
   ],

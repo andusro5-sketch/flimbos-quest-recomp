@@ -74,7 +74,7 @@ points at nothing. The port clears that flag once the moment has passed and puts
 
 ## Achievements in RecompLauncher
 
-The 30 achievements in the Extras menu are also reported to [RecompLauncher](https://recomplauncher.com)'s
+The 29 achievements in the Extras menu are also reported to [RecompLauncher](https://recomplauncher.com)'s
 Recomp Achievements, using the [RecompAchievements](https://github.com/elripalda/RecompAchievements) library
 (fetched at build time, pinned to one commit). The list it uses is `docs/recomp-achievements-list.json`, with two
 leaderboards: high score and fastest quest. Achievements you already had in your save are sent as earlier unlocks,
