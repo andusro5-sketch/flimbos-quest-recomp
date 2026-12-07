@@ -130,7 +130,20 @@ static int load_or_extract(const char *base, const char *data, int argc, char **
     snprintf(dpath, sizeof dpath, "%sflimbo_assets.bin", data);
     char lpath[1024]; snprintf(lpath, sizeof lpath, "%sflimbo_loader.bin", data);
     const char *taps[2] = {0}; const char *d64 = NULL; int nt = 0;
-    for (int i = 1; i < argc; i++) { if (ends_with(argv[i], ".tap") && nt < 2) taps[nt++] = argv[i]; else if (ends_with(argv[i], ".d64")) d64 = argv[i]; }
+    const char *gdir = NULL;   /* --game <folder>: a folder holding both .tap files (--game <file.tap> works too) */
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--game") && i + 1 < argc && !ends_with(argv[i + 1], ".tap") && !ends_with(argv[i + 1], ".d64")) { gdir = argv[++i]; continue; }
+        if (ends_with(argv[i], ".tap") && nt < 2) taps[nt++] = argv[i]; else if (ends_with(argv[i], ".d64")) d64 = argv[i];
+    }
+    if (gdir && nt < 2) {
+        static char gd[1024]; size_t L = strlen(gdir);
+        snprintf(gd, sizeof gd, "%s%s", gdir, (L && (gdir[L-1] == '/' || gdir[L-1] == '\\')) ? "" : "/");
+        if (!tape_assets_load(tpath, &TA) && (tape_loader_load(lpath), tape_loader_valid)) { tape_build = 1; return 0; }
+        err[0] = 0;
+        if (!extract_from_folder(gd, err, sizeof err)) { tape_assets_save(tpath, &TA); tape_loader_save(lpath); tape_build = 1; return 0; }
+        char msg[1400]; snprintf(msg, sizeof msg, "Could not find both sides of the cassette (.tap files) in:\n%s\n\n%s", gdir, err[0] ? err : "No .tap files were found there.");
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Flimbo's Quest", msg, win); return 1;
+    }
     if (nt == 2 && !tape_assets_load(tpath, &TA) && (tape_loader_load(lpath), tape_loader_valid)) {
         tape_build = 1; return 0;   /* read on an earlier start (a launcher passes the tapes every time) */
     }

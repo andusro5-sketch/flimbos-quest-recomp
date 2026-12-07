@@ -26,7 +26,7 @@ See [`docs/EXTRAS.md`](docs/EXTRAS.md), [`docs/WIDESCREEN.md`](docs/WIDESCREEN.m
 2. Put **your own images of the original System 3 cassette** (the two `.tap` files, side A and side B,
    any names) in the same folder as `Flimbos Quest.exe`, and start `Flimbos Quest.exe`. The first time, the port plays the
    tape internally (a progress bar shows; about a minute) and creates `flimbo_tape.bin` and `flimbo_loader.bin`.
-   (Dragging the two files onto `Flimbos Quest.exe`, or running `"Flimbos Quest.exe" side_a.tap side_b.tap`, works too.)
+   (Dragging the two files onto `Flimbos Quest.exe`, or running `"Flimbos Quest.exe" side_a.tap side_b.tap`, works too, as does `--game <folder>` pointing at a folder that holds both.)
 3. After that, just run `Flimbos Quest.exe`. Controls, sound and window options are in `flimbo.ini`
    (created on first start, see [`docs/CONTROLS.md`](docs/CONTROLS.md)).
 
