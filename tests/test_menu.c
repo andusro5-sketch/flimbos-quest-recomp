@@ -17,7 +17,7 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 4; i++) press(&m, &s, down);          /* -> volume */
     InputDevice left = {0}; left.dpad_left = 1; press(&m, &s, left); CHECK(s.volume == 90);
     for (int i = 0; i < 3; i++) press(&m, &s, down);          /* -> hint */
-    press(&m, &s, right); CHECK(s.hint && s.hint_delay == 120);
+    CHECK(!s.hint); press(&m, &s, right); CHECK(s.hint && s.hint_delay == 0);   /* off by default; right: at once */
     press(&m, &s, down); press(&m, &s, ok); CHECK(s.intro == 0);  /* loading screen */
     press(&m, &s, down);                                      /* -> achievements */
     press(&m, &s, ok); CHECK(m.page == 1); press(&m, &s, back); CHECK(m.page == 0 && m.open);

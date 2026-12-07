@@ -391,9 +391,9 @@
       "id": "hint",
       "label": "Scroll hint arrow",
       "group": "Extras",
-      "help": "An arrow at the side of the screen points to the creature carrying a scroll, if you haven't found it.",
+      "help": "An arrow at the side of the screen points to the creature carrying a scroll, if you haven't found it. Once the arrow has come up, that game earns no achievements and goes on no leaderboard, as with unlimited lives.",
       "defaults": {
-        "extras/hint": "1"
+        "extras/hint": "0"
       },
       "choices": [
         {

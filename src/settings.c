@@ -19,7 +19,7 @@ void settings_default(Settings *s) {
     }
     s->stick_deadzone = 8000; s->up_jumps = 0; s->sid_model = 6581; s->volume = 100; s->fullscreen = 0; s->scale = 3;
     s->crt = 0; s->integer_scale = 0; s->show_timer = 1; s->show_progress = 1; s->achievements = 1; s->save_hiscores = 1;
-    s->hint = 1; s->hint_delay = 60; s->intro = 1;
+    s->hint = 0; s->hint_delay = 60; s->intro = 1;
 }
 
 static char *trim(char *p) {

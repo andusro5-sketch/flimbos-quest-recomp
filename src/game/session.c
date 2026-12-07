@@ -63,6 +63,7 @@ static u8 hs_saved[HS_LEN]; static int hs_have;
 static int life_lost_this_level, prev_money_valid; static long prev_money;
 static long frame_counter;
 static int lives_cheat;
+static int hint_seen_game;   /* the scroll hint arrow has come up in this game: it counts like unlimited lives */
 /* per game / per level bookkeeping for the achievements */
 static int lost_any_life, extras_used, extras_on_now, bought_letter_level, bought_letter_game, game_letters_prev = -1;
 static long spent_game, gained_level, last_spend_frame = -1000000, last_timer_secs = -1;
@@ -115,6 +116,7 @@ static void watch(u16 a, u8 v) {
     case 0x142D:                                   /* new game */
         if (a != 0x02AF) break;
         S.running = 1; S.finished = 0; S.cheated = lives_cheat; S.run_frames = 0; S.level_start = 0; S.level = 0;
+        hint_reset(); hint_seen_game = 0;        /* a new game starts with a clean slate for the hint too */
         memset(S.splits, 0, sizeof S.splits); life_lost_this_level = 0; prev_money_valid = 0;
         lost_any_life = 0; extras_used = extras_on_now; bought_letter_level = bought_letter_game = 0; game_letters_prev = -1;
         spent_game = gained_level = 0; last_timer_secs = -1;
@@ -253,6 +255,14 @@ void session_frame(void) {
     { static int told; if (lives_cheat && S.running && !told) { rl_ach_casual("cheats"); told = 1; } }
 #endif
     if (lives_cheat && S.running) S.cheated = 1;
+    if (S.running && hint_used_this_level && !hint_seen_game) {
+        hint_seen_game = 1;
+        if (!S.cheated && S.achievements) toast("HINT USED: NO ACHIEVEMENTS THIS GAME");
+        S.cheated = 1;
+#ifdef FLIMBO_RL_ACH
+        rl_ach_casual("hint");
+#endif
+    }
     if (S.running) S.run_frames++;
     if (S.toast_frames > 0) S.toast_frames--;
     if (S.running) {

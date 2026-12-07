@@ -10,7 +10,7 @@ menu (Esc / Start) or in `flimbo.ini`.
 | Level progress bar and mystery-code letters found / needed | top, above the playfield | `[extras] progress` |
 | Achievements (29), with a message when one is unlocked; list in the pause menu | top centre | `[extras] achievements` |
 | High-score table kept between sessions | the game's own table | `[extras] save_hiscores` |
-| Scroll hint: an arrow to the creature carrying a scroll, after 60 s (adjustable) without finding one | at the edge of the view, or above the creature | `[extras] hint`, `hint_delay` |
+| Scroll hint (off by default): an arrow to the creature carrying a scroll, after 60 s (adjustable) without finding one | at the edge of the view, or above the creature | `[extras] hint`, `hint_delay` |
 | Widescreen, including a wider status panel | | `[window] widescreen` |
 | CRT look (scanlines, soft colour bleed) | | `[window] crt` |
 | Whole-number scaling only (sharpest pixels) | | `[window] integer_scale` |
@@ -25,6 +25,10 @@ SHOPPER (buy something in the shop), SAVINGS (10000 coins at once), HIGH ROLLER 
 HALL OF FAME (get onto the high-score table), SPEED DEMON (finish the game in under 30 minutes).
 
 ## Scroll hint
+Off by default. Once the arrow has come up, that game counts like one with unlimited lives: it earns no achievements,
+sets no best times and goes on no leaderboard (a message says so the first time). Having the hint switched on costs
+nothing until the arrow actually appears.
+
 The game picks two creatures per level, at random, that can carry a scroll; the first of them to come to life
 while no scroll is being carried becomes the carrier and flashes. When the hint is due, the arrow points at the
 carrier if it is alive, otherwise at the nearest of the two creatures' places in the level. Blinking arrows at
