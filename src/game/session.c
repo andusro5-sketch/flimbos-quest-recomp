@@ -92,6 +92,11 @@ static void mark_casual(const char *why) {
 #endif
 }
 void session_mark_next_game(void) { next_game_marked = 1; }
+void session_mark_this_game(void) {
+    if (!S.running) return;
+    if (!S.cheated) { mark_casual("start"); if (S.achievements) toast("NO ACHIEVEMENTS THIS GAME"); }
+    S.cheated = 1;
+}
 
 static void unlock(int a) {
 #ifdef FLIMBO_RL_ACH

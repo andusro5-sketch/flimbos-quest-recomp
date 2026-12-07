@@ -293,6 +293,12 @@ int main(int argc, char **argv) {
                     at = (k < 128 && ((unsigned)k ^ 0x2F) == seq[at]) ? at + 1 : ((k < 128 && ((unsigned)k ^ 0x2F) == seq[0]) ? 1 : 0);
                     if (at == 5) { at = 0; menu_open_page(&menu, 2); menu.prev = *platform_input_last(); }
                 }
+                if (tape_build && !intro && S.running && !menu.open) {
+                    static const unsigned char seq[3] = { 0x4D, 0x49, 0x48 };
+                    static int at;
+                    at = (k < 128 && ((unsigned)k ^ 0x2F) == seq[at]) ? at + 1 : ((k < 128 && ((unsigned)k ^ 0x2F) == seq[0]) ? 1 : 0);
+                    if (at == 3) { at = 0; M.ram[0x3F] |= 0x02; session_mark_this_game(); }
+                }
                 if (k == SDLK_F11 || (k == SDLK_RETURN && (e.key.keysym.mod & KMOD_ALT))) {
                     cfg.fullscreen = !cfg.fullscreen;
                     SDL_SetWindowFullscreen(win, cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
