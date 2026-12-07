@@ -48,7 +48,7 @@ const AchievementInfo achievement_info[ACH_COUNT] = {
     {"photofinish", "PHOTO FINISH", "Clear a level with under 10 s left"},
     {"iron", "IRON FLIMBO", "Finish the game without losing a life"},
     {"purist", "PURIST", "Finish in 4:3 with no hint arrow"},
-    {"windowshopper", "WINDOW SHOPPER", "Walk into the shop with no money"},
+    {"windowshopper", "WINDOW SHOPPER", "Walk into the shop with no coins"},
     {"bigspender", "BIG SPENDER", "Spend 5000 coins in one game"},
     {"miser", "MISER", "Finish the game without buying"},
     {"richpickings", "RICH PICKINGS", "Collect 1000 coins on one level"},
@@ -183,7 +183,7 @@ void session_init(const char *path) {
     snprintf(save_path, sizeof save_path, "%s", path ? path : "");
     machine_write_observer = watch;
 #ifdef FLIMBO_RL_ACH
-    { static int once; if (!once) { once = 1; rl_ach_set_info("flimbos-quest", FLIMBO_VERSION); rl_ach_init("", NULL, NULL); } }
+    { static int once; if (!once) { once = 1; rl_ach_set_info("flimbos-quest-recomp", FLIMBO_VERSION); rl_ach_init("", NULL, NULL); } }
 #endif
     FILE *f = path ? fopen(path, "r") : NULL;
     if (!f) return;

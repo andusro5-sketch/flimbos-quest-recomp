@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "game": "flimbos-quest",
+  "game": "flimbos-quest-recomp",
   "source": "events",
   "versions": ">=0.4.0",
   "voids": [],
@@ -170,7 +170,7 @@
     {
       "id": 23,
       "title": "Window Shopper",
-      "description": "Walk into the shop with no money",
+      "description": "Walk into the shop with no coins",
       "points": 5,
       "event": "windowshopper"
     },
