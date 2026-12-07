@@ -7,7 +7,7 @@
 #include "input.h"
 
 enum { MENU_NONE = 0, MENU_CLOSED = 1, MENU_CHANGED = 2, MENU_QUIT = 4, MENU_RESET = 8 };
-typedef struct { int open, sel, page, top; InputDevice prev; int repeat; } Menu;
+typedef struct { int open, sel, page, top; InputDevice prev; int repeat; int armed; } Menu;   /* armed: QUIT/RESTART pressed once */
 
 void menu_open(Menu *m);
 /* one frame of menu input; returns MENU_* flags. Changes are made to *s directly. */

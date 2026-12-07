@@ -33,7 +33,7 @@ add_library(flimbo_core STATIC
   src/game/boot.c src/game/boot_tape.c src/game/hostio.c src/game/ported.c src/game/shadow.c src/game/recomp_rt.c ${FLIMBO_RECOMP_SRC} src/game/widescreen.c src/game/session.c src/game/hint.c src/hud/font.c src/frontend/menu.c
   src/input.c src/settings.c)
 target_include_directories(flimbo_core PUBLIC src)
-set(FLIMBO_VERSION "0.4.1")
+set(FLIMBO_VERSION "0.4.2")
 target_compile_definitions(flimbo_core PUBLIC FLIMBO_VERSION="${FLIMBO_VERSION}")
 
 # Recomp Achievements (github.com/elripalda/RecompAchievements): reports this port's own achievements,

@@ -13,6 +13,8 @@ the cursor in menus.
 | Menu / shop navigation | D-pad or left stick (all four directions) | Arrows, or W/A/S/D |
 | Confirm (title, menus, shop) | South button (A / Cross) or Shoot | Enter or Space |
 | Pause menu (settings, achievements, restart, quit) | Start | Esc |
+
+In the pause menu, confirm with A / Cross or Enter / Space. RESTART GAME and QUIT ask you to press confirm a second time.
 | The game's own pause (was RUN/STOP) | | P |
 | Music / sound effects option (was F-keys) | Back / Select | Tab, or F1 / F3 / F5 / F7 |
 | Fullscreen | | F11 or Alt+Enter |

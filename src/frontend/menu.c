@@ -9,7 +9,7 @@ enum { IT_RESUME, IT_LIVES, IT_WIDE, IT_CRT, IT_INTSCALE, IT_FULLSCREEN, IT_SID,
 static const char *const labels[IT_COUNT] = { "RESUME", "UNLIMITED LIVES", "WIDESCREEN", "CRT FILTER", "INTEGER SCALING", "FULLSCREEN",
     "SID CHIP", "VOLUME", "RUN TIMER", "LEVEL PROGRESS", "SCROLL HINT", "LOADING SCREEN", "ACHIEVEMENTS", "RESTART GAME", "QUIT" };
 
-void menu_open(Menu *m) { m->open = 1; m->sel = 0; m->page = 0; m->repeat = 0; m->top = 0; }
+void menu_open(Menu *m) { m->open = 1; m->sel = 0; m->page = 0; m->repeat = 0; m->top = 0; m->armed = -1; }
 
 static void value(const Settings *s, int i, char *o, int n) {
     o[0] = 0;
@@ -66,7 +66,9 @@ int menu_update(Menu *m, Settings *s, const InputDevice *d) {
     int rep = m->repeat > 20 && m->repeat % 5 == 0;
     int eu = (up && !pup) || (up && rep), ed = (down && !pdown) || (down && rep);
     int el = (left && !pleft) || (left && rep), er = (right && !pright) || (right && rep);
-    int ok = EDGE(btn_confirm) || EDGE(btn_jump), back = EDGE(btn_back) || EDGE(btn_menu) || EDGE(btn_shoot);
+    /* confirm only: jump is W/Up on the keyboard, so it would also move the selection (Up from RESUME wraps
+     * round to QUIT and chose it in the same frame). A key bound to both confirm and shoot (Space) confirms. */
+    int ok = EDGE(btn_confirm), back = EDGE(btn_back) || EDGE(btn_menu) || (EDGE(btn_shoot) && !d->btn_confirm);
     if (m->page == 1) {                     /* achievements list */
         if (eu && m->top > 0) m->top--;
         if (ed && m->top < ACH_COUNT - 8) m->top++;
@@ -74,10 +76,12 @@ int menu_update(Menu *m, Settings *s, const InputDevice *d) {
     } else {
         if (eu) m->sel = (m->sel + IT_COUNT - 1) % IT_COUNT;
         if (ed) m->sel = (m->sel + 1) % IT_COUNT;
+        if (m->armed != m->sel) m->armed = -1;      /* moving away cancels "press again" */
         if (el) r |= change(s, m->sel, -1);
         if (er) r |= change(s, m->sel, +1);
         if (ok) {
             if (m->sel == IT_RESUME) { m->open = 0; r |= MENU_CLOSED; }
+            else if ((m->sel == IT_QUIT || m->sel == IT_RESET) && m->armed != m->sel) m->armed = m->sel;   /* ask once more */
             else if (m->sel == IT_QUIT) r |= MENU_QUIT;
             else if (m->sel == IT_RESET) { m->open = 0; r |= MENU_CLOSED | MENU_RESET; }
             else if (m->sel == IT_ACH) { m->page = 1; m->top = 0; }
@@ -123,6 +127,7 @@ void menu_draw(const Menu *m, const Settings *s, uint8_t *fb, int pitch, int w, 
         if (sel) box(fb, pitch, w, h, bx + 4, y - 2, bw - 8, 11, 6, 6);
         font_draw(fb, pitch, w, h, bx + 10, y, labels[i], sel ? 1 : 15, -1);
         value(s, i, v, sizeof v);
+        if (i == m->armed) snprintf(v, sizeof v, "PRESS AGAIN");
         if (v[0]) font_draw(fb, pitch, w, h, bx + bw - 10 - font_text_width(v), y, v, sel ? 7 : 12, -1);
     }
     (void)h;

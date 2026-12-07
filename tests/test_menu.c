@@ -22,6 +22,22 @@ int main(int argc, char **argv) {
     press(&m, &s, down);                                      /* -> achievements */
     press(&m, &s, ok); CHECK(m.page == 1); press(&m, &s, back); CHECK(m.page == 0 && m.open);
     CHECK(press(&m, &s, back) & MENU_CLOSED); CHECK(!m.open);
+    /* bug report: Esc then keyboard Up (bound to both up and jump) wrapped round to QUIT and chose it */
+    { menu_open(&m); InputDevice kup = {0}; kup.dpad_up = 1; kup.btn_jump = 1;
+      int r = press(&m, &s, kup); CHECK(m.sel != 0 && !(r & MENU_QUIT)); CHECK(m.open);
+      r = press(&m, &s, kup); CHECK(!(r & MENU_QUIT)); }
+    /* QUIT and RESTART need a second press; moving away cancels */
+    { menu_open(&m); InputDevice up = {0}; up.dpad_up = 1; press(&m, &s, up);     /* RESUME -> QUIT */
+      CHECK(!(press(&m, &s, ok) & MENU_QUIT)); CHECK(m.open);
+      CHECK(press(&m, &s, ok) & MENU_QUIT);
+      menu_open(&m); press(&m, &s, up); press(&m, &s, ok); press(&m, &s, up); press(&m, &s, down);
+      CHECK(!(press(&m, &s, ok) & MENU_QUIT));                                     /* armed again, not quit */
+      menu_open(&m); press(&m, &s, up); press(&m, &s, up);                         /* -> RESTART GAME */
+      CHECK(!(press(&m, &s, ok) & MENU_RESET)); CHECK(press(&m, &s, ok) & MENU_RESET); }
+    /* Space is both confirm and shoot: it changes the option and does not close the menu */
+    { menu_open(&m); InputDevice sp = {0}; sp.btn_confirm = 1; sp.btn_shoot = 1; press(&m, &s, down);
+      int was = s.unlimited_lives; press(&m, &s, sp); CHECK(s.unlimited_lives != was); CHECK(m.open);
+      InputDevice b = {0}; b.btn_shoot = 1; CHECK(press(&m, &s, b) & MENU_CLOSED); }
     if (argc > 1) {   /* picture for a visual check */
         static uint8_t fb[272][512]; memset(fb, 6, sizeof fb); menu_open(&m); m.sel = 2;
         menu_draw(&m, &s, &fb[0][0], 512, 512, 272, 64);
