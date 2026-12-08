@@ -72,14 +72,18 @@ jobs:
           printf '[Desktop Entry]\nType=Application\nName=Flimbo'"'"'s Quest\nExec=flimbos-quest\nIcon=flimbos-quest\nCategories=Game;\n' > flimbos-quest.desktop
           curl -fsSL -o linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
           chmod +x linuxdeploy
-          ./linuxdeploy --appimage-extract-and-run --appdir AppDir -e AppDir/usr/bin/flimbos-quest \
+          # the SDL just built lives in the build folder: hand it to linuxdeploy (and let it resolve from there)
+          sdl=$(find build/_deps -name 'libSDL2-2.0.so.0' | head -1); echo "SDL: $sdl"
+          export LD_LIBRARY_PATH="$(dirname "$sdl")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          ./linuxdeploy --appimage-extract-and-run --appdir AppDir -e AppDir/usr/bin/flimbos-quest -l "$sdl" \
             -d flimbos-quest.desktop -i flimbos-quest.png --output appimage
           mv Flimbo*.AppImage "FlimbosQuest-$ver-Linux-x64.AppImage"
           tar -C AppDir -czf "FlimbosQuest-$ver-Linux-x64.tar.gz" .
           # the unpacked folder must start too (no display here: just check it gets as far as asking for the tapes)
           SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./AppDir/AppRun --data /tmp/fq || test $? -eq 2
           # it must use the SDL it carries, not one from the system
-          ldd AppDir/usr/bin/flimbos-quest | grep -q 'AppDir/usr/bin/../lib/libSDL2-2.0.so.0' || ldd AppDir/usr/bin/flimbos-quest | grep SDL
+          LD_LIBRARY_PATH= ldd AppDir/usr/bin/flimbos-quest | grep SDL
+          LD_LIBRARY_PATH= ldd AppDir/usr/bin/flimbos-quest | grep -q 'AppDir/usr/bin/../lib/libSDL2-2.0.so.0'
       - uses: actions/upload-artifact@v4
         with:
           name: FlimbosQuest-Linux-x64
