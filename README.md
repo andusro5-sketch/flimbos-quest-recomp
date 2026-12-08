@@ -74,6 +74,13 @@ enemies stay invisible while still moving and hurting you, the target picture sh
 points at nothing. The port clears that flag once the moment has passed and puts the game's sprite order back
 (`hostio_frame_fixes` in `src/game/hostio.c` explains the details). In normal play it never changes anything.
 
+## Steam Deck
+
+The Linux build runs on the Steam Deck, from RecompLauncher or on its own. On a Deck it starts fullscreen, and
+the whole game plays on the Deck's controls (Start opens the pause menu). The window never opens bigger than the
+screen, and the build carries a current SDL2 (built from source), which handles the Deck's controls and its game
+mode display.
+
 ## Custom levels
 
 Levels made with the original level editor (published by the game's programmer) can be put in a `mods` folder;

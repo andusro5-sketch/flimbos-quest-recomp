@@ -40,8 +40,18 @@ jobs:
     runs-on: ubuntu-22.04   # older glibc, so the AppImage runs on more systems
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev libfuse2 file
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      # SDL2 is built from source (the release pinned in CMakeLists.txt), not Ubuntu 22.04's 2.0.20: a current
+      # SDL handles the Steam Deck's controls, Wayland and gamescope far better. These are only its build
+      # headers; at run time SDL loads X11, Wayland, PulseAudio/PipeWire, ALSA and udev from the system.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2 file libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxinerama-dev \
+            libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libdrm-dev libgbm-dev \
+            libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev libdbus-1-dev libudev-dev libibus-1.0-dev
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFLIMBO_FETCH_SDL=ON
+      - name: SDL version
+        run: grep -m1 -o 'SDL_PATCHLEVEL *[0-9]*' build/_deps/sdl2-src/include/SDL_version.h
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
       - name: Check recomplauncher.json against the launcher's schema
@@ -68,6 +78,8 @@ jobs:
           tar -C AppDir -czf "FlimbosQuest-$ver-Linux-x64.tar.gz" .
           # the unpacked folder must start too (no display here: just check it gets as far as asking for the tapes)
           SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./AppDir/AppRun --data /tmp/fq || test $? -eq 2
+          # it must use the SDL it carries, not one from the system
+          ldd AppDir/usr/bin/flimbos-quest | grep -q 'AppDir/usr/bin/../lib/libSDL2-2.0.so.0' || ldd AppDir/usr/bin/flimbos-quest | grep SDL
       - uses: actions/upload-artifact@v4
         with:
           name: FlimbosQuest-Linux-x64

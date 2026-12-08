@@ -50,6 +50,14 @@ int main(void) {
     CHECK(ram[0xA228] == mod_levels[2].lv[9400] && ram[0xA22D] == mod_levels[2].lv[9405] && ram[0xA22E] == 0x55);
     CHECK(ram[0xC000] == 9 && ram[0xC7FF] == mod_levels[2].ch[2047]);
     CHECK(ram[0x9200] == 0x00 && ram[0x9201] == 0x81 && ram[0x920F] == 0x8F);
+    /* the parallax range: only a level with its own tiles, and only a sensible range */
+    CHECK(ram[0xA22E] == 0x55);                              /* the test file holds 191, 192 there: too narrow */
+    mod_levels[2].lv[9406] = 100; mod_levels[2].lv[9407] = 196; memset(ram, 0x55, sizeof ram);
+    mods_apply(2, ram); CHECK(ram[0xA22E] == 100 && ram[0xA22F] == 196);
+    mod_levels[2].lv[9406] = 9; mod_levels[2].lv[9407] = 0; memset(ram, 0x55, sizeof ram);   /* as the editor leaves it */
+    mods_apply(2, ram); CHECK(ram[0xA22E] == 0x55);
+    mod_levels[2].lv[9406] = 100; mod_levels[2].lv[9407] = 196; mod_levels[2].has_ch = 0; memset(ram, 0x55, sizeof ram);
+    mods_apply(2, ram); CHECK(ram[0xA22E] == 0x55);
     printf("%d failures\n", fails);
     return fails != 0;
 }

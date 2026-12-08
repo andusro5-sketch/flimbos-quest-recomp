@@ -51,7 +51,14 @@ the shop door at the last one, and the parallax tiles in consecutive runs.
 | map | `$A250`, 7200 bytes |
 | parallax | `$9990`, 2200 bytes (10 rows of 220) |
 | colours | `$A228`: upper multicolour 1, 2, background; lower multicolour 1, 2, background |
+| parallax tiles | `$A22E`, `$A22F`: the first tile the game scrolls as parallax, and one past the last |
 | tiles | `$C000`, 2048 bytes; the game moves them to `$E000` right after loading |
 | tile colours | `$9200`, low nibble; bit 7 set = cannot stand on (the editor's bump data, inverted) |
 
 These match the original levels byte for byte in all seven levels.
+
+The last two bytes of `levelN.lv` (after the six colours) say which tiles are the parallax ones: the game makes
+three copies of the tile set and shifts those tiles in each, a pixel at a time, as one long strip in tile-number
+order. The editor leaves those two bytes alone (the original levels have `09 00` there), so a level keeps the
+original's range unless it brings its own tiles (`levelN.ch`) and sets a sensible range (first at least 1, end
+at most 254, at least two tiles). Needs version 0.4.5 or later; older versions keep the original's range.

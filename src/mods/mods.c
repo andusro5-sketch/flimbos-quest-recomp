@@ -97,6 +97,13 @@ int mods_scan(const char *dir, void (*log)(const char *line)) {
     return count;
 }
 
+int mods_parallax_range(const uint8_t *lv) {
+    /* the editor leaves these two bytes as they were (the original levels have "09 00" there): only a sensible
+     * range counts, with room for the shifted copies the game makes, and not the tiles it animates (254, 255) */
+    int first = lv[9406], end = lv[9407];
+    return first >= 1 && end > first + 1 && end <= 254;
+}
+
 int mods_apply(int file, uint8_t *ram) {
     if (file < 0 || file >= MOD_LEVELS) return 0;
     const ModLevel *m = &mod_levels[file];
@@ -106,6 +113,9 @@ int mods_apply(int file, uint8_t *ram) {
         memcpy(ram + 0xA228, m->lv + 9400, 6);       /* colours: upper multicolour 1, 2, background; lower 1, 2, background */
     }
     if (m->has_ch) memcpy(ram + 0xC000, m->ch, 2048);   /* the game moves it to $E000 itself, as with its own file */
+    if (m->has_lv && m->has_ch && mods_parallax_range(m->lv)) {   /* its own parallax tiles: first and end+1 */
+        ram[0xA22E] = m->lv[9406]; ram[0xA22F] = m->lv[9407];
+    }
     if (m->has_co)
         for (int i = 0; i < 256; i++)                    /* the game keeps "can't stand here" in bit 7 */
             ram[0x9200 + i] = (uint8_t)((m->co[i] & 0x0F) | (m->co[256 + i] ? 0x00 : 0x80));

@@ -279,8 +279,16 @@ int main(int argc, char **argv) {
     char savep[1024]; snprintf(savep, sizeof savep, "%sflimbo_save.txt", data);
     session_init(savep);
 
+    /* the window: the scale asked for, but no bigger than the screen (the Steam Deck's is 1280x800, and 3x is
+     * 816 high); on a Steam Deck, or in its game mode (gamescope), start fullscreen */
+    int win_scale = cfg.scale, wbase = cfg.widescreen ? 480 : 360;
+    SDL_Rect usable;
+    if (!SDL_GetDisplayUsableBounds(0, &usable))
+        while (win_scale > 1 && (wbase * win_scale > usable.w || VIC_FB_H * win_scale > usable.h)) win_scale--;
+    const char *deck = getenv("SteamDeck"), *steamos = getenv("SteamOS");
+    if ((deck && deck[0] == '1') || (steamos && steamos[0] == '1') || getenv("GAMESCOPE_WAYLAND_DISPLAY")) cfg.fullscreen = 1;
     win = SDL_CreateWindow("Flimbo's Quest", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                           (cfg.widescreen ? 480 : 360) * cfg.scale, VIC_FB_H * cfg.scale,
+                           wbase * win_scale, VIC_FB_H * win_scale,
                            SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (cfg.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
     if (win) {   /* window icon (the .exe icon is set by flimbo.rc on Windows) */
         SDL_Surface *ic = SDL_CreateRGBSurfaceWithFormatFrom((void *)flimbo_icon_rgba, 64, 64, 32, 64 * 4, SDL_PIXELFORMAT_RGBA32);
