@@ -307,6 +307,7 @@ int cpu_step(void) {
     }
     if (!machine_hooks_off && machine_hooks[M.pc]) {
         M.opc = M.pc;
+        M.ncyc = 0;   /* a new instruction: its interrupt poll must not see the cycles of an interrupt just taken */
         int n = machine_hooks[M.pc]();
         for (int i = 0; i < n; i++) clock1();
         M.ncyc = 0;

@@ -151,6 +151,10 @@ def main():
             else:
                 e(f'if ({COND[n]}) {{ RC_F(); if (RC_END(1)) BAIL(0x{tgt:04X}); {go(a, tgt)} }}')
             e(end)
+            # not taken: continue at the next instruction, which is not always the next label in the text (code
+            # loaded at the same address by different levels is translated side by side)
+            if nxt not in code: e(f'BAIL(0x{nxt:04X});')
+            elif nexttext[a] != nxt: e(f'goto L{nxt:04X};')
         elif n == 'JMP' and md == 'abs':
             tgt = ops[0] | ops[1] << 8
             checks = f' if ({o16} != 0x{tgt:04X}) {{ rc_jmp_dyn(0x{a:04X}); return; }}'
