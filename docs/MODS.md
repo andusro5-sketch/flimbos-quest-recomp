@@ -21,6 +21,13 @@ The port loads what that editor saves, so a level made with it can be played her
    load address the C64 puts in front, or not.
 3. Put them in a folder of their own under `mods`, for example `mods/My Castle/`.
 
+## Examples
+
+`python3 tools/make_example_levels.py <folder> --preview` draws two levels from scratch, in code: *The Elder Kingdom*
+(castles, towers and old forests, as level 1) and *Mega Mall* (shopfronts, mezzanines and escalators, as level 2).
+Its comments explain the parts a hand-made level needs: a platform under each of the level's 16 standing spots,
+the shop door at the last one, and the parallax tiles in consecutive runs.
+
 ## Where `mods` is
 
 - With RecompLauncher: the game's page has **Open Mods Folder**. (It is `mods` in the launcher's data folder.)
