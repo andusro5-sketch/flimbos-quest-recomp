@@ -127,7 +127,7 @@ static void tape_clock(void) {
 
 /* ---------------- VIC timing ---------------- */
 /* PAL 6569: 63 cycles/line, 312 lines. line_cycle runs 0..62 (= VIC cycle 1..63).
- * Raster IRQ compare at cycle 0 of each line (cycle 1 for line 0). BA low (CPU halted on reads):
+ * Raster IRQ compare in line_cycle 1 of each line (2 for line 0). BA low (CPU halted on reads):
  * badline cycles 12..54 (3 before the 40 c-accesses 15..54), sprite n DMA 3 cycles before its fetch. */
 static int sprite_active(int s, int line) {
     if (!((M.vic[0x15] >> s) & 1)) return 0;
@@ -157,7 +157,6 @@ static void end_of_line(void) {
     }
     if (M.raster == 0x30) M.den_latch = (M.vic[0x11] & 0x10) != 0;
     M.badline = M.den_latch && M.raster >= 0x30 && M.raster <= 0xF7 && (M.raster & 7) == (M.vic[0x11] & 7);
-    if (M.raster == M.irq_line) M.vic_irr |= 1;
 }
 
 /* one system clock, after the CPU's access in that clock */
@@ -166,6 +165,9 @@ static void clock1(void) {
     cia_clock(&M.cia1); cia_clock(&M.cia2);
     tape_clock();
     if (++M.line_cycle >= PAL_CYCLES_PER_LINE) { M.line_cycle = 0; end_of_line(); }
+    /* raster interrupt: in the line's second cycle (line 0: its third), as on a C64. One cycle earlier, stable-raster
+     * code that reads $D012 at a line boundary (found in Creatures: LDA $D012 / CMP / BEQ) lands on the wrong side */
+    else if (M.line_cycle == 1 + (M.raster == 0) && M.raster == M.irq_line) M.vic_irr |= 1;
     int irq = M.cia1.irq_out || (M.vic_irr & M.vic[0x1A] & 0xF);
     int nmi = M.cia2.irq_out;
     if (nmi && !M.nmi_line_prev) M.nmi_edge = 1;
