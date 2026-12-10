@@ -56,6 +56,15 @@ typedef struct {
 
 extern Machine M;
 
+/* Writes to the VIC's display registers ($D011, $D016, $D018, $D020-$D023) and to the VIC bank ($DD00/$DD02)
+ * during the current raster line, with the VIC cycle (1..63) they happened in. The renderer draws each
+ * character cell with the registers as they were when the VIC fetched it, as a C64 does: a game that switches
+ * bank or charset just after the last fetch of a line (Flimbo's Quest's status panel) keeps that line intact. */
+typedef struct { u8 cycle, reg, val; } VicWrite;   /* reg 0x40: the VIC bank, val 0..3 */
+#define VIC_WLOG_MAX 32
+extern VicWrite vic_wlog[VIC_WLOG_MAX];
+extern int vic_wlog_n;
+
 /* Host callbacks (set by the app; all optional) */
 typedef struct {
     /* joystick port 2 read; pc = instruction doing the read (lets the port pick the input context) */

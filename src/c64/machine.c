@@ -195,10 +195,16 @@ static u8 io_read(u16 a) {
     if (r < 0xE00) return cia_read(&M.cia2, r, 0);
     return 0xFF;
 }
+VicWrite vic_wlog[VIC_WLOG_MAX];
+int vic_wlog_n;
+static void vic_log(u8 reg, u8 val) {
+    if (vic_wlog_n < VIC_WLOG_MAX) { VicWrite *w = &vic_wlog[vic_wlog_n++]; w->cycle = (u8)(M.line_cycle + 1); w->reg = reg; w->val = val; }
+}
 static void io_write(u16 a, u8 v) {
     int r = a & 0xFFF;
     if (r < 0x400) {
         r &= 0x3F; M.vic[r] = v;
+        if (r == 0x11 || r == 0x16 || r == 0x18 || (r >= 0x20 && r <= 0x23)) vic_log((u8)r, v);
         if (r == 0x12) M.irq_line = (M.irq_line & 0x100) | v;
         if (r == 0x11) M.irq_line = (M.irq_line & 0xFF) | ((v & 0x80) << 1);
         if (r == 0x19) M.vic_irr &= ~v & 0xF;
@@ -207,7 +213,11 @@ static void io_write(u16 a, u8 v) {
     if (r < 0x800) { r &= 0x1F; M.sid[r] = v; if (H.sid_write) H.sid_write(r, v, M.cycles); return; }
     if (r < 0xC00) { M.colram[r - 0x800] = v & 0x0F; return; }
     if (r < 0xD00) { cia_write(&M.cia1, r, v); return; }
-    if (r < 0xE00) { cia_write(&M.cia2, r, v); return; }
+    if (r < 0xE00) {
+        cia_write(&M.cia2, r, v);
+        if ((r & 0xF) == 0 || (r & 0xF) == 2) vic_log(0x40, (u8)(3 - ((M.cia2.pra | ~M.cia2.ddra) & 3)));
+        return;
+    }
 }
 /* untimed accesses (used by native code and tools) */
 u8 bus_read(u16 a) {

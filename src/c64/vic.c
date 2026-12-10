@@ -18,8 +18,10 @@ const uint32_t vic_palette[16] = {
 
 static int vcbase, rc, display_on, den_latched;
 static struct { int active, row, ff; } spr[8];
+static u8 vstart[64], bstart;   /* the display registers and bank as the current line began (see vic_wlog) */
 
-void vic_reset(void) { vcbase = rc = display_on = den_latched = 0; memset(spr, 0, sizeof spr); memset(vic_fb, 0, sizeof vic_fb); memset(vic_wfb, 0, sizeof vic_wfb); }
+void vic_reset(void) { memcpy(vstart, M.vic, 64); bstart = (u8)(3 - ((M.cia2.pra | ~M.cia2.ddra) & 3)); vic_wlog_n = 0;
+    vcbase = rc = display_on = den_latched = 0; memset(spr, 0, sizeof spr); memset(vic_fb, 0, sizeof vic_fb); memset(vic_wfb, 0, sizeof vic_wfb); }
 
 static u16 vic_bank(void) { return (u16)((3 - ((M.cia2.pra | ~M.cia2.ddra) & 3)) * 0x4000); }
 static u8 vram(u16 bank, u16 off) { return M.ram[(u16)(bank + (off & 0x3FFF))]; }
@@ -40,7 +42,26 @@ void vic_end_of_line(int raster) {
     enum { E = VIC_WIDE_EXT, LW = VIC_WFB_W, X0 = VIC_FB_X0 + VIC_WIDE_EXT };
     u8 line[LW]; u8 fg[LW]; u8 hide[LW];   /* hide: extension cells with nothing in them (sprites not shown) */
     memset(fg, 0, sizeof fg); memset(hide, 0, sizeof hide);
-    u8 bg0 = v[0x21] & 15;
+    /* the cells are drawn with the registers as they were when each was fetched (cell cx at VIC cycle 16 + cx;
+     * a CPU write in cycle w is seen from cycle w + 1): start from the line's starting state, apply the writes */
+    u8 gv_[64]; const u8 *gv = v; int wi = 0;
+    if (vic_wlog_n) {
+        memcpy(gv_, vstart, 64); gv = gv_; bank = (u16)(bstart * 0x4000);
+        d018 = gv[0x18]; d016 = gv[0x16];
+    }
+#define VIC_APPLY_UNTIL(fetch_cycle) \
+    while (wi < vic_wlog_n && vic_wlog[wi].cycle < (fetch_cycle)) { \
+        const VicWrite *w_ = &vic_wlog[wi++]; \
+        if (w_->reg == 0x40) bank = (u16)(w_->val * 0x4000); else gv_[w_->reg] = w_->val; \
+        scr = ((gv[0x18] >> 4) & 15) * 0x400; chr = ((gv[0x18] >> 1) & 7) * 0x800; bmp = ((gv[0x18] >> 3) & 1) * 0x2000; \
+        ecm = gv[0x11] & 0x40; bmm = gv[0x11] & 0x20; mcm = gv[0x16] & 0x10; xs = gv[0x16] & 7; bg0 = gv[0x21] & 15; \
+    }
+    u8 bg0 = gv[0x21] & 15;
+    if (vic_wlog_n) {
+        scr = ((d018 >> 4) & 15) * 0x400; chr = ((d018 >> 1) & 7) * 0x800; bmp = ((d018 >> 3) & 1) * 0x2000;
+        ecm = gv[0x11] & 0x40; bmm = gv[0x11] & 0x20; mcm = d016 & 0x10; xs = d016 & 7;
+        VIC_APPLY_UNTIL(16);
+    }
     memset(line, bg0, sizeof line);
     int ext = vic_wide && vic_ext_cell && display_on && !bmm && (!vic_ext_row_ok || vic_ext_row_ok(vcbase / 40));
 
@@ -48,6 +69,7 @@ void vic_end_of_line(int raster) {
     for (int cx = ext ? -(E / 8) - 1 : 0; cx < (ext ? 40 + E / 8 + 1 : 40); cx++) {
         int vc = vcbase + cx;
         u8 code, col, bits;
+        if (wi < vic_wlog_n && cx >= 0) VIC_APPLY_UNTIL(16 + cx);
         if (cx < 0 || cx >= (ext ? vic_ext_cols : 40)) {
             if (!vic_ext_cell(vcbase / 40, cx, &code, &col)) {   /* nothing there (past the level's end): border */
                 for (int p = 0; p < 8; p++) { int x = X0 + cx * 8 + xs + p; if (x >= 0 && x < LW) { line[x] = v[0x20] & 15; hide[x] = 1; } }
@@ -73,17 +95,19 @@ void vic_end_of_line(int raster) {
                 int bb = (bits >> (6 - (p & 6))) & 3;
                 isfg = bb >= 2;
                 if (bmm) c = bb == 0 ? bg0 : bb == 1 ? code >> 4 : bb == 2 ? code & 15 : col;
-                else c = bb == 0 ? bg0 : bb == 1 ? (v[0x22] & 15) : bb == 2 ? (v[0x23] & 15) : (col & 7);
+                else c = bb == 0 ? bg0 : bb == 1 ? (gv[0x22] & 15) : bb == 2 ? (gv[0x23] & 15) : (col & 7);
             } else if (bmm) {
                 isfg = (bits >> (7 - p)) & 1; c = isfg ? code >> 4 : code & 15;
             } else {
                 isfg = (bits >> (7 - p)) & 1;
-                c = isfg ? col : (ecm ? (v[0x21 + (code >> 6)] & 15) : bg0);
+                c = isfg ? col : (ecm ? (gv[0x21 + (code >> 6)] & 15) : bg0);
             }
             if (ecm && (bmm || mcm)) c = 0;   /* invalid modes show black */
             line[x] = c; fg[x] = (u8)isfg;
         }
     }
+    if (wi < vic_wlog_n) VIC_APPLY_UNTIL(256);   /* sprites and borders: the line's final state, as before */
+#undef VIC_APPLY_UNTIL
     /* --- sprites (displayed on lines after their Y match) --- */
     for (int s = 7; s >= 0; s--) {
         if (!spr[s].active) continue;
@@ -153,4 +177,5 @@ void vic_end_of_line(int raster) {
             spr[s].active = 1; spr[s].row = 0; spr[s].ff = 0;
         }
     }
+    memcpy(vstart, M.vic, 64); bstart = (u8)(vic_bank() / 0x4000); vic_wlog_n = 0;   /* the next line starts here */
 }
