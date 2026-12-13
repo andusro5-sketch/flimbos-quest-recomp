@@ -103,6 +103,12 @@ int main(int argc, char **argv) {
         FILE *rf = fopen(report, "rb"); char mg[8]; uint32_t ver = 0, sz = 0;
         if (!rf || fread(mg, 1, 8, rf) != 8 || memcmp(mg, "FLIMBOSN", 8) || fread(&ver, 4, 1, rf) != 1 || fread(&sz, 4, 1, rf) != 1 || sz != sizeof M || fread(&M, sizeof M, 1, rf) != 1) {
             fprintf(stderr, "cannot load report %s\n", report); return 1; }
+        {   /* reports from 0.4.7 on end with the version that made them */
+            static char tail[4096]; size_t n = fread(tail, 1, sizeof tail - 1, rf); tail[n] = 0;
+            const char *t = NULL;
+            for (size_t i = 0; i + 8 <= n; i++) if (!memcmp(tail + i, "FLIMBOV:", 8)) { t = tail + i + 8; break; }
+            fprintf(stderr, "report made by version %s\n", t ? t : "0.4.6 or earlier");
+        }
         fclose(rf);
     }
     vic_reset();

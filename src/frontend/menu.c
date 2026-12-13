@@ -207,9 +207,13 @@ void menu_draw(const Menu *m, const Settings *s, uint8_t *fb, int pitch, int w, 
         }
         return;
     }
-    int bh = IT_COUNT * 12 + 52, by = 136 - bh / 2;
+    int bh = IT_COUNT * 12 + 62, by = 136 - bh / 2;
     scroll(fb, pitch, w, h, bx, by, bw, bh);
     heading(fb, pitch, w, h, cx, by + 20, "PAUSED");
+    {   /* which version this is, small, at the foot of the scroll */
+        char ver[24]; snprintf(ver, sizeof ver, "V%s", FLIMBO_VERSION);
+        font_draw(fb, pitch, w, h, bx + bw - 12 - font_text_width(ver), by + bh - ROLL_H - 10, ver, 9, -1);
+    }
     for (int i = 0; i < IT_COUNT; i++) {
         int y = by + 34 + i * 12, sel = i == m->sel;
         if (sel) {                                                      /* an inked band, ragged at the ends */

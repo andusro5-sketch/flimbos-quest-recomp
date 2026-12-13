@@ -382,7 +382,9 @@ int main(int argc, char **argv) {
                     if (f) {
                         uint32_t sz = sizeof M, ver = 1;
                         fwrite("FLIMBOSN", 1, 8, f); fwrite(&ver, 4, 1, f); fwrite(&sz, 4, 1, f); fwrite(&M, sizeof M, 1, f);
-                        fwrite(&cfg, sizeof cfg, 1, f); fwrite(shown, sizeof shown, 1, f); fclose(f);
+                        fwrite(&cfg, sizeof cfg, 1, f); fwrite(shown, sizeof shown, 1, f);
+                        { char vtag[24] = {0}; snprintf(vtag, sizeof vtag, "FLIMBOV:%s", FLIMBO_VERSION); fwrite(vtag, 1, sizeof vtag, f); }   /* which version made it */
+                        fclose(f);
                         char msg[1300]; snprintf(msg, sizeof msg, "Saved a problem report:\n%s\n\nPlease send this file to the developer.", sp);
                         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Flimbo's Quest", msg, win);
                     }
