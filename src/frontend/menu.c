@@ -1,3 +1,4 @@
+#include "game/checkpoint.h"
 #include "menu.h"
 #include "hud/font.h"
 #include "game/session.h"
@@ -5,9 +6,9 @@
 #include <string.h>
 
 enum { IT_RESUME, IT_LIVES, IT_WIDE, IT_CRT, IT_INTSCALE, IT_FULLSCREEN, IT_SID, IT_VOLUME, IT_TIMER, IT_PROGRESS,
-       IT_HINT, IT_INTRO, IT_ACH, IT_RESET, IT_QUIT, IT_COUNT };
+       IT_HINT, IT_INTRO, IT_ACH, IT_SAVE_QUIT, IT_RESET, IT_QUIT, IT_COUNT };
 static const char *const labels[IT_COUNT] = { "RESUME", "UNLIMITED LIVES", "WIDESCREEN", "CRT FILTER", "INTEGER SCALING", "FULLSCREEN",
-    "SID CHIP", "VOLUME", "RUN TIMER", "LEVEL PROGRESS", "SCROLL HINT", "LOADING SCREEN", "ACHIEVEMENTS", "RESTART GAME", "QUIT" };
+    "SID CHIP", "VOLUME", "RUN TIMER", "LEVEL PROGRESS", "SCROLL HINT", "LOADING SCREEN", "ACHIEVEMENTS", "SAVE AND QUIT", "RESTART GAME", "QUIT" };
 
 void menu_open(Menu *m) { m->open = 1; m->sel = 0; m->page = 0; m->repeat = 0; m->top = 0; m->armed = -1; }
 void menu_open_page(Menu *m, int page) { menu_open(m); m->page = page; m->picked = 0; }
@@ -24,6 +25,10 @@ static void value(const Settings *s, int i, char *o, int n) {
     case IT_TIMER: snprintf(o, (size_t)n, "%s", s->show_timer ? "ON" : "OFF"); break;
     case IT_PROGRESS: snprintf(o, (size_t)n, "%s", s->show_progress ? "ON" : "OFF"); break;
     case IT_INTRO: snprintf(o, (size_t)n, "%s", s->intro ? "ON" : "OFF"); break;
+    case IT_SAVE_QUIT:   /* where you would continue from: the start of this level */
+        if (S.running && checkpoint_current()->have) snprintf(o, (size_t)n, "AT LEVEL %d", checkpoint_current()->level + 1);
+        else snprintf(o, (size_t)n, "NO GAME");
+        break;
     case IT_LIVES: snprintf(o, (size_t)n, "%s", s->unlimited_lives ? "ON" : "OFF"); break;
     case IT_HINT: if (s->hint) snprintf(o, (size_t)n, "AFTER %dS", s->hint_delay); else snprintf(o, (size_t)n, "OFF"); break;
     case IT_ACH: { int c = 0; for (int a = 0; a < ACH_COUNT; a++) c += S.unlocked[a]; snprintf(o, (size_t)n, "%d/%d", c, ACH_COUNT); } break;
@@ -70,6 +75,13 @@ int menu_update(Menu *m, Settings *s, const InputDevice *d) {
     /* confirm only: jump is W/Up on the keyboard, so it would also move the selection (Up from RESUME wraps
      * round to QUIT and chose it in the same frame). A key bound to both confirm and shoot (Space) confirms. */
     int ok = EDGE(btn_confirm), back = EDGE(btn_back) || EDGE(btn_menu) || (EDGE(btn_shoot) && !d->btn_confirm);
+    if (m->page == 3) {                     /* a saved game: CONTINUE or NEW GAME */
+        if (eu || ed) m->sel ^= 1;
+        if (ok) { m->picked = m->sel + 1; m->open = 0; r |= MENU_CLOSED | MENU_PICKED; }
+        else if (back) { m->open = 0; r |= MENU_CLOSED; }
+        m->prev = *d;
+        return r;
+    }
     if (m->page == 2) {                     /* 1-7, then BACK */
         if (eu) m->sel = (m->sel + 7) % 8;
         if (ed) m->sel = (m->sel + 1) % 8;
@@ -90,7 +102,9 @@ int menu_update(Menu *m, Settings *s, const InputDevice *d) {
         if (er) r |= change(s, m->sel, +1);
         if (ok) {
             if (m->sel == IT_RESUME) { m->open = 0; r |= MENU_CLOSED; }
-            else if ((m->sel == IT_QUIT || m->sel == IT_RESET) && m->armed != m->sel) m->armed = m->sel;   /* ask once more */
+            else if (m->sel == IT_SAVE_QUIT && !(S.running && checkpoint_current()->have)) { /* nothing to save */ }
+            else if ((m->sel == IT_QUIT || m->sel == IT_RESET || m->sel == IT_SAVE_QUIT) && m->armed != m->sel) m->armed = m->sel;   /* ask once more */
+            else if (m->sel == IT_SAVE_QUIT) r |= MENU_SAVE_QUIT;
             else if (m->sel == IT_QUIT) r |= MENU_QUIT;
             else if (m->sel == IT_RESET) { m->open = 0; r |= MENU_CLOSED | MENU_RESET; }
             else if (m->sel == IT_ACH) { m->page = 1; m->top = 0; }
@@ -192,6 +206,19 @@ void menu_draw(const Menu *m, const Settings *s, uint8_t *fb, int pitch, int w, 
             }
         }
         
+        return;
+    }
+    if (m->page == 3) {
+        int bh = 2 * 14 + 72, by = 136 - bh / 2;
+        scroll(fb, pitch, w, h, bx, by, bw, bh);
+        heading(fb, pitch, w, h, cx, by + 20, "SAVED GAME");
+        for (int i = 0; i < 2; i++) {
+            int y = by + 40 + i * 16, sel = i == m->sel;
+            char t[24]; if (i == 0) snprintf(t, sizeof t, "CONTINUE LEVEL %d", m->info + 1); else snprintf(t, sizeof t, "NEW GAME");
+            if (sel) for (int yy = y - 3; yy < y + 10; yy++)
+                for (int xx = cx - 70 + (int)(noise(2, yy) % 2); xx < cx + 70 - (int)(noise(3, yy) % 2); xx++) px(fb, pitch, w, h, xx, yy, 9);
+            font_draw(fb, pitch, w, h, cx - font_text_width(t) / 2, y, t, sel ? 1 : 0, -1);
+        }
         return;
     }
     if (m->page == 2) {

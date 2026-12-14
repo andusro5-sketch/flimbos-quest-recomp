@@ -18,6 +18,7 @@
 #include "c64/machine.h"
 #include "c64/vic.h"
 #include "mods/mods.h"
+#include "game/checkpoint.h"
 #include "game/game.h"
 #include "game/hostio.h"
 #include "input.h"
@@ -277,6 +278,9 @@ int main(int argc, char **argv) {
         if (n) fprintf(stderr, "mods: custom versions of %d level%s\n", n, n == 1 ? "" : "s");
     }
     char savep[1024]; snprintf(savep, sizeof savep, "%sflimbo_save.txt", data);
+    /* save and continue: the start of the level you were on, written by SAVE AND QUIT */
+    char contp[1024]; snprintf(contp, sizeof contp, "%sflimbo_continue.bin", data);
+    int asked_continue = 0, was_running = 0;
     session_init(savep);
 
     /* the window: the scale asked for, but no bigger than the screen (the Steam Deck's is 1280x800, and 3x is
@@ -408,6 +412,11 @@ int main(int argc, char **argv) {
             }
             was = now;
         }
+        if (tape_build && !intro && !S.running && !menu.open && !asked_continue) {   /* first time at the title: a save? */
+            asked_continue = 1;
+            int lv = checkpoint_peek(contp);
+            if (lv >= 0) { menu_open_page(&menu, 3); menu.info = lv; menu.prev = *in; }
+        }
         if (!menu.open && in->btn_menu && !menu_was_held) { menu_open(&menu); menu.prev = *in; }
         else if (menu.open) {
             int r = menu_update(&menu, &cfg, in);
@@ -426,10 +435,26 @@ int main(int argc, char **argv) {
                 intro = 0; machine_hooks_off = 0;
                 vic_reset(); frame_start_cycle = M.cycles;
             }
-            if ((r & MENU_PICKED) && tape_build) {   /* start the next game further on */
+            if ((r & MENU_PICKED) && menu.page == 3) {       /* the saved game: continue it, or start afresh */
+                CheckpointInfo ci;
+                if (menu.picked == 1 && !checkpoint_restore(contp, &ci)) {
+                    intro = 0; machine_hooks_off = 0; hint_reset();
+                    for (int rr = 0; rr < 25; rr++) resid_write(sid, (u8)rr, M.sid[rr]);
+                    vic_reset(); frame_start_cycle = M.cycles;
+                    session_continue(&ci); was_running = 1;
+                } else if (menu.picked == 1) {
+                    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Flimbo's Quest", "The saved game could not be read.", win);
+                } else checkpoint_delete(contp);
+            } else if ((r & MENU_PICKED) && tape_build) {   /* start the next game further on */
                 game_boot_tape(&TA); recomp_install(); session_after_boot(); S.running = 0; S.finished = 0; hint_reset();
                 if (menu.picked > 1) { M.ram[0x02A7] = (u8)(menu.picked - 1); tape_next_start_file = menu.picked - 1; session_mark_next_game(); }
                 vic_reset(); frame_start_cycle = M.cycles;
+            }
+            if (r & MENU_SAVE_QUIT) {
+                char msg[1300];
+                if (!checkpoint_write(contp)) running = 0;
+                else { snprintf(msg, sizeof msg, "Could not save the game to:\n%s", contp);
+                       SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Flimbo's Quest", msg, win); }
             }
             if (r & MENU_QUIT) running = 0;
             if (r & (MENU_CLOSED | MENU_QUIT)) settings_save(ini, &cfg);
@@ -446,6 +471,8 @@ int main(int argc, char **argv) {
             if (machine_run_frame() < 0) break;
             session_frame();
             hint_frame();
+            if (was_running && !S.running && S.continued) checkpoint_delete(contp);   /* a continued game has ended */
+            was_running = S.running;
 
             /* audio: replay this frame's SID writes at their cycle positions */
             uint64_t t = frame_start_cycle;

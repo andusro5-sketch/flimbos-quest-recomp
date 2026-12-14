@@ -11,6 +11,7 @@
  */
 #include "session.h"
 #include "game.h"
+#include "checkpoint.h"
 #include "c64/machine.h"
 #include "c64/vic.h"
 #include "hud/font.h"
@@ -64,8 +65,11 @@ static u8 hs_saved[HS_LEN]; static int hs_have;
 static int life_lost_this_level, prev_money_valid; static long prev_money;
 static long frame_counter;
 static int lives_cheat;
-static int hint_seen_game;
-static int next_game_marked;   /* the scroll hint arrow has come up in this game: it counts like unlimited lives */
+static int hint_seen_game;        /* the scroll hint arrow has come up in this game: it counts like unlimited lives */
+static int next_game_marked;
+static int level_start_armed;     /* a level is starting (new game, or its file has just been read) ... */
+static int level_start_pending;   /* ... and the game has just set it up for play: take the checkpoint this frame.
+                                     (Not when the file arrives: the last level's bonus count in the shop comes first) */
 /* per game / per level bookkeeping for the achievements */
 static int lost_any_life, extras_used, extras_on_now, bought_letter_level, bought_letter_game, game_letters_prev = -1;
 static long spent_game, gained_level, last_spend_frame = -1000000, last_timer_secs = -1;
@@ -93,6 +97,15 @@ static void mark_casual(const char *why) {
 #endif
 }
 void session_mark_next_game(void) { next_game_marked = 1; }
+void session_continue(const CheckpointInfo *c) {
+    S.running = 1; S.finished = 0; S.continued = 1;
+    S.level = c->level; S.run_frames = c->run_frames; S.level_start = c->level_start; S.cheated = c->cheated;
+    memset(S.splits, 0, sizeof S.splits);
+    life_lost_this_level = 0; prev_money_valid = 0; bought_letter_level = 0; gained_level = 0; last_timer_secs = -1;
+    lost_any_life = 1; extras_used = 1; bought_letter_game = 1; spent_game = 1;   /* whole-game feats are off anyway */
+    game_letters_prev = -1; hint_reset(); hint_seen_game = 0; level_start_pending = level_start_armed = 0;
+    if (S.achievements) toast("CONTINUED FROM YOUR SAVE");
+}
 void session_mark_this_game(void) {
     if (!S.running) return;
     if (!S.cheated) { mark_casual("start"); if (S.achievements) toast("NO ACHIEVEMENTS THIS GAME"); }
@@ -139,19 +152,23 @@ static void watch(u16 a, u8 v) {
         memset(S.splits, 0, sizeof S.splits); life_lost_this_level = 0; prev_money_valid = 0;
         lost_any_life = 0; extras_used = extras_on_now; bought_letter_level = bought_letter_game = 0; game_letters_prev = -1;
         spent_game = gained_level = 0; last_timer_secs = -1;
+        S.continued = 0; level_start_armed = 1;
         S.games_played++; if (S.games_played >= 10) unlock(ACH_PERSISTENCE);
         break;
     case 0x15FC:                                   /* a life lost */
         if (a != 0x02AF || !S.running) break;
         life_lost_this_level = 1; lost_any_life = 1;
         if (v == 0xFF) {                           /* game over */
-            S.running = 0;
+            S.running = 0; checkpoint_forget(); level_start_pending = level_start_armed = 0;
             long score = bcd3(0x02A8);
             if (score > hs_lowest()) unlock(ACH_HALL_OF_FAME);
 #ifdef FLIMBO_RL_ACH
             if (!S.cheated) rl_ach_lboard(1, (int32_t)score);   /* leaderboard 1: high score */
 #endif
         }
+        break;
+    case 0x2B92:                                   /* the level is set up for play: letters cleared */
+        if (a == 0x276F && level_start_armed && S.running) { level_start_armed = 0; level_start_pending = 1; }
         break;
     case 0x2646:                                   /* a door is entered ($15 = 1 sends the game there) */
         if (a == 0x15 && S.running && hostio_at_shop_door() && bcd3(0x02AB) == 0) unlock(ACH_WINDOW_SHOPPER);
@@ -173,21 +190,24 @@ static void watch(u16 a, u8 v) {
             if (life_lost_this_level && M.ram[0x02AF] == 0) unlock(ACH_SECOND_WIND);   /* $02AF = lives - 1 */
             life_lost_this_level = 0; bought_letter_level = 0; gained_level = 0; last_timer_secs = -1;
             S.level_start = S.run_frames; S.level = done + 1;
+            if (v < 8) level_start_armed = 1;      /* the next level's file has just been read */
             if (v == 8) {                          /* the ending */
-                S.finished = 1; S.running = 0;
-                int record = !S.cheated && (!S.best_run || S.run_frames < S.best_run);
+                S.finished = 1; S.running = 0; checkpoint_forget(); level_start_pending = level_start_armed = 0;
+                int record = !S.cheated && !S.continued && (!S.best_run || S.run_frames < S.best_run);
                 if (record) S.best_run = S.run_frames;
                 unlock(ACH_QUEST);
-                if (!lost_any_life) unlock(ACH_IRON);
-                if (!extras_used) unlock(ACH_PURIST);
-                if (!bought_letter_game) unlock(ACH_FULL_SET);
-                if (!spent_game) unlock(ACH_MISER);
-                if (S.run_frames < (long)(30 * 60 * SESSION_FPS)) unlock(ACH_SPEED);
+                if (!S.continued) {                /* whole-game feats: not for a game continued from a save */
+                    if (!lost_any_life) unlock(ACH_IRON);
+                    if (!extras_used) unlock(ACH_PURIST);
+                    if (!bought_letter_game) unlock(ACH_FULL_SET);
+                    if (!spent_game) unlock(ACH_MISER);
+                    if (S.run_frames < (long)(30 * 60 * SESSION_FPS)) unlock(ACH_SPEED);
+                }
                 if (record && S.toast_frames <= 0) toast("NEW BEST TIME!");
 #ifdef FLIMBO_RL_ACH
                 if (!S.cheated) {
                     rl_ach_lboard(1, (int32_t)bcd3(0x02A8));                                 /* high score */
-                    rl_ach_lboard(2, (int32_t)(S.run_frames * 1000 / SESSION_FPS));           /* fastest quest, ms */
+                    if (!S.continued) rl_ach_lboard(2, (int32_t)(S.run_frames * 1000 / SESSION_FPS));           /* fastest quest, ms */
                 }
 #endif
             }
@@ -268,6 +288,11 @@ static void rl_presence(void) {
 
 void session_frame(void) {
     frame_counter++;
+    if (level_start_pending && S.running) {        /* the level in memory is the one the game says ($998C) */
+        level_start_pending = 0;
+        if (M.ram[0x998C] < 7) S.level = M.ram[0x998C];
+        checkpoint_take(S.level, S.run_frames, S.level_start, S.cheated);
+    }
 #ifdef FLIMBO_RL_ACH
     rl_ach_frame();
     if (frame_counter % 50 == 0) rl_presence();

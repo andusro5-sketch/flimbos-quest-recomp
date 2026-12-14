@@ -42,6 +42,13 @@ int main(int argc, char **argv) {
       CHECK(press(&m, &s, ok) & MENU_PICKED); CHECK(m.picked == 4 && !m.open);
       menu_open_page(&m, 2); InputDevice up = {0}; up.dpad_up = 1; press(&m, &s, up);   /* wraps to BACK */
       int r = press(&m, &s, ok); CHECK(!(r & MENU_PICKED) && (r & MENU_CLOSED)); }
+    { menu_open_page(&m, 3); m.info = 1;                                   /* a saved game: CONTINUE / NEW GAME */
+      CHECK(press(&m, &s, ok) & MENU_PICKED); CHECK(m.picked == 1);
+      menu_open_page(&m, 3); press(&m, &s, down); CHECK(press(&m, &s, ok) & MENU_PICKED); CHECK(m.picked == 2);
+      menu_open_page(&m, 3); CHECK(!(press(&m, &s, back) & MENU_PICKED) && !m.open); }
+    {   /* SAVE AND QUIT does nothing when no game is in progress */
+      menu_open(&m); InputDevice up = {0}; up.dpad_up = 1; press(&m, &s, up); press(&m, &s, up); press(&m, &s, up);
+      int r = press(&m, &s, ok); r |= press(&m, &s, ok); CHECK(!(r & MENU_SAVE_QUIT)); }
     if (argc > 1) {   /* picture for a visual check */
         static uint8_t fb[272][512]; memset(fb, 6, sizeof fb); menu_open(&m); m.sel = 2;
         menu_draw(&m, &s, &fb[0][0], 512, 512, 272, 64);
@@ -50,6 +57,8 @@ int main(int argc, char **argv) {
         f = fopen(argv[2], "wb"); fprintf(f, "P5 512 272 15\n"); fwrite(fb, 1, sizeof fb, f); fclose(f);
         if (argc > 3) { menu_open_page(&m, 2); m.sel = 3; memset(fb, 6, sizeof fb); menu_draw(&m, &s, &fb[0][0], 512, 512, 272, 64);
             f = fopen(argv[3], "wb"); fprintf(f, "P5 512 272 15\n"); fwrite(fb, 1, sizeof fb, f); fclose(f); }
+        if (argc > 4) { menu_open_page(&m, 3); m.info = 1; memset(fb, 6, sizeof fb); menu_draw(&m, &s, &fb[0][0], 512, 512, 272, 64);
+            f = fopen(argv[4], "wb"); fprintf(f, "P5 512 272 15\n"); fwrite(fb, 1, sizeof fb, f); fclose(f); }
     }
     printf("%d failures\n", fails);
     return fails != 0;

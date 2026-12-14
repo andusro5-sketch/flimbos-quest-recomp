@@ -14,8 +14,9 @@ Donk, music by Johannes Bjerregaard, loader music by Reyn Ouwehand).
 - **Sound:** reSID, the reference SID chip emulation (6581 or 8580).
 - **Modern controls:** any controller or keyboard, jump on a button, remappable in `flimbo.ini`.
 - **Widescreen** 16:9 (on/off), enemies shown across the whole wider view, with a wider status panel — the game itself is unchanged.
-- **Extras** (all optional): run timer and splits, level progress, achievements, saved high scores, a hint
-  arrow to the scroll-carrying creature, CRT filter, integer scaling and a pause menu.
+- **Extras** (all optional): save and continue from the start of a level, run timer and splits, level progress,
+  achievements, saved high scores, a hint arrow to the scroll-carrying creature, CRT filter, integer scaling and
+  a pause menu.
 
 See [`docs/EXTRAS.md`](docs/EXTRAS.md), [`docs/WIDESCREEN.md`](docs/WIDESCREEN.md) and
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).

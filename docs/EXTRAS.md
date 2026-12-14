@@ -10,6 +10,7 @@ menu (Esc / Start) or in `flimbo.ini`.
 | Level progress bar and mystery-code letters found / needed | top, above the playfield | `[extras] progress` |
 | Achievements (29), with a message when one is unlocked; list in the pause menu | top centre | `[extras] achievements` |
 | High-score table kept between sessions | the game's own table | `[extras] save_hiscores` |
+| Save and continue, from the start of a level | pause menu: SAVE AND QUIT | |
 | Scroll hint (off by default): an arrow to the creature carrying a scroll, after 60 s (adjustable) without finding one | at the edge of the view, or above the creature | `[extras] hint`, `hint_delay` |
 | Widescreen, including a wider status panel | | `[window] widescreen` |
 | CRT look (scanlines, soft colour bleed) | | `[window] crt` |
@@ -23,6 +24,22 @@ table are kept in `flimbo_save.txt` next to the program (plain text; delete it t
 LEVEL 1-7 CLEARED, QUEST COMPLETE (reach the ending), FLAWLESS (complete a level without losing a life),
 SHOPPER (buy something in the shop), SAVINGS (10000 coins at once), HIGH ROLLER (100000 points),
 HALL OF FAME (get onto the high-score table), SPEED DEMON (finish the game in under 30 minutes).
+
+## Save and continue
+
+**SAVE AND QUIT** in the pause menu saves the game as it was when the level you are on began, then closes the
+game: your score, lives and money from the start of that level, with no scrolls, letters or items collected
+yet. The menu shows which level that is. Next time, before the title screen, a scroll offers **CONTINUE LEVEL N**
+or **NEW GAME**; continuing puts you at the very start of that level ("GET READY"). The save is kept in
+`flimbo_continue.bin` beside the settings (RecompLauncher backs it up with your saves).
+
+- There is one save. Saving again replaces it; choosing NEW GAME deletes it, and so does the continued game
+  ending (game over or the ending), so a save is not a way to have endless continues.
+- A level counts as begun once the game has set it up for play, after the shop's bonus count for the last one.
+  Saving during that count keeps the start of the level you just finished.
+- A continued game still earns the achievements for single levels, but not the whole-game ones (Speed Demon,
+  Iron Flimbo, Full Set, Miser, Purist), and it sets no best time for the whole game and is not sent to the
+  Fastest Quest leaderboard: retrying a level from a save would make those too easy.
 
 ## Scroll hint
 Off by default. Once the arrow has come up, that game counts like one with unlimited lives: it earns no achievements,

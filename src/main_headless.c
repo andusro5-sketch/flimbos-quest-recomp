@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/checkpoint.h"
 #include "mods/mods.h"
 #include "c64/machine.h"
 #include "c64/vic.h"
@@ -28,7 +29,7 @@ typedef struct { long frame; char path[256]; } Shot;
 static Shot shots[256]; static int nshot;
 static FILE *sidlog;
 static int start_level = -1;
-static const char *dumpram; static int noport, use_recomp = 1;
+static const char *dumpram, *cont; static int noport, use_recomp = 1;
 static u8 *wmap; static const char *wpath;
 static unsigned rseed; static int rmode; static u8 *cov; static const char *covpath; static u8 *cimg; static const char *cimgpath;
 typedef struct { long frame; u16 addr; u8 val; } Poke;
@@ -73,6 +74,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "-shot")) { char *s = argv[++i]; shots[nshot].frame = atol(s); snprintf(shots[nshot].path, 256, "%s", strchr(s, ':') + 1); nshot++; }
         else if (!strcmp(argv[i], "-sidlog")) sidlog = fopen(argv[++i], "w");
         else if (!strcmp(argv[i], "-level")) start_level = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "-continue")) cont = argv[++i];
         else if (!strcmp(argv[i], "-mods")) { int n = mods_scan(argv[++i], NULL); fprintf(stderr, "mods: %d level(s)\n", n); }
         else if (!strcmp(argv[i], "-r")) { rseed = (unsigned)atoi(argv[++i]) * 2654435761u + 1; rmode = 1; }
         else if (!strcmp(argv[i], "-cov")) { covpath = argv[++i]; cov = calloc(65536, 1); FILE *cf = fopen(covpath, "rb"); if (cf) { if (fread(cov, 1, 65536, cf)) {} fclose(cf); } }
@@ -110,6 +112,12 @@ int main(int argc, char **argv) {
             fprintf(stderr, "report made by version %s\n", t ? t : "0.4.6 or earlier");
         }
         fclose(rf);
+    }
+    if (cont) {   /* a saved game (SAVE AND QUIT): carry on from the start of its level */
+        CheckpointInfo ci;
+        if (checkpoint_restore(cont, &ci)) { fprintf(stderr, "cannot read saved game %s\n", cont); return 1; }
+        session_continue(&ci);
+        fprintf(stderr, "continuing at level %d\n", ci.level + 1);
     }
     vic_reset();
     H.end_of_line = eol_probe; H.sid_write = sid_write; H.trap = trap;

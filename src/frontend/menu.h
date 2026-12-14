@@ -6,11 +6,12 @@
 #include "settings.h"
 #include "input.h"
 
-enum { MENU_NONE = 0, MENU_CLOSED = 1, MENU_CHANGED = 2, MENU_QUIT = 4, MENU_RESET = 8, MENU_PICKED = 16 };
-typedef struct { int open, sel, page, top; InputDevice prev; int repeat; int armed; int picked; } Menu;   /* armed: QUIT/RESTART pressed once */
+enum { MENU_NONE = 0, MENU_CLOSED = 1, MENU_CHANGED = 2, MENU_QUIT = 4, MENU_RESET = 8, MENU_PICKED = 16, MENU_SAVE_QUIT = 32 };
+typedef struct { int open, sel, page, top; InputDevice prev; int repeat; int armed; int picked; int info; } Menu;   /* armed: QUIT/RESTART pressed once */
 
 void menu_open(Menu *m);
-void menu_open_page(Menu *m, int page);   /* page 2: a list of 7 (+ back); the choice comes back in picked */
+void menu_open_page(Menu *m, int page);   /* page 2: a list of 7 (+ back); page 3: CONTINUE (level in info) or
+                                             NEW GAME. The choice comes back in picked */
 /* one frame of menu input; returns MENU_* flags. Changes are made to *s directly. */
 int  menu_update(Menu *m, Settings *s, const InputDevice *d);
 void menu_draw(const Menu *m, const Settings *s, uint8_t *fb, int pitch, int w, int h, int x0);

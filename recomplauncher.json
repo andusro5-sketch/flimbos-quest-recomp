@@ -119,7 +119,8 @@
   },
   "mods": {},
   "saves": [
-    "{data}/flimbo_save.txt"
+    "{data}/flimbo_save.txt",
+    "{data}/flimbo_continue.bin"
   ],
   "actions": [
     {
