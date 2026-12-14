@@ -8,7 +8,7 @@ the cursor in menus.
 |---|---|---|
 | Move left / right | D-pad or left stick | A / D or Left / Right |
 | Jump | South button (A / Cross) | W or Up |
-| Enter a doorway or the shop | Up on the D-pad or stick (the jump button works too) | W or Up |
+| Enter a doorway or the shop | Up on the D-pad or stick (the jump button always jumps, even in a doorway) | W or Up |
 | Shoot | West or East button (X / Square, B / Circle) | Space or Ctrl |
 | Menu / shop navigation | D-pad or left stick (all four directions) | Arrows, or W/A/S/D |
 | Confirm (title, menus, shop) | South button (A / Cross) or Shoot | Enter or Space |

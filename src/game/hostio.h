@@ -7,5 +7,8 @@ void hostio_set_build(int build);
  * Returns 1 when it repaired something. */
 int  hostio_frame_fixes(void);
 int  hostio_at_shop_door(void);   /* Flimbo stands at the shop's door */
+int  hostio_at_door(void);        /* Flimbo is standing in a doorway (tape build) */
+/* Around each frame: the jump button always jumps, even in a doorway (see hostio.c) */
+void hostio_door_guard_begin(void);
+void hostio_door_guard_end(void);
 #endif
-int hostio_at_door(void);   /* Flimbo is standing in a doorway (tape build) */

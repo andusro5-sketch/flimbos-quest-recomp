@@ -142,7 +142,10 @@ int main(int argc, char **argv) {
         for (int k = 0; k < npoke; k++) if (pokes[k].frame == fr) M.ram[pokes[k].addr] = pokes[k].val;
         widescreen_frame();
         hostio_frame_fixes();
-        if (machine_run_frame() < 0) return 2;
+        hostio_door_guard_begin();
+        int frame_ok = machine_run_frame() >= 0;
+        hostio_door_guard_end();
+        if (!frame_ok) return 2;
         session_frame();
         hint_frame();
         for (int k = 0; k < nshot; k++) if (shots[k].frame == fr) write_ppm(shots[k].path);

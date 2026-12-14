@@ -40,6 +40,9 @@ uint8_t input_joy_gameplay(void) {
     return pack(up, down, left, right, cur.btn_shoot);
 }
 
+/* the jump button is pressed without any "up" (D-pad or stick): a jump, never a door */
+int input_jump_without_up(void) { return cur.btn_jump && !cur.dpad_up && !st_up(); }
+
 uint8_t input_joy_menu(void) {
     int sy = input_cfg.stick_up_down_menu;
     return pack(cur.dpad_up || cur.menu_up_extra || (sy && st_up()), cur.dpad_down || (sy && st_down()),

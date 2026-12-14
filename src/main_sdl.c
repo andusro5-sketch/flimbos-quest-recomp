@@ -468,7 +468,10 @@ int main(int argc, char **argv) {
             if (tape_build && !intro) { M.ram[0x7F] = cfg.unlimited_lives ? 1 : 0; session_set_unlimited_lives(cfg.unlimited_lives); }
             session_set_extras_on(cfg.widescreen != WS_OFF || cfg.hint);
             hostio_frame_fixes();   /* repairs a stuck state of the original (invisible enemies), see hostio.c */
-            if (machine_run_frame() < 0) break;
+            hostio_door_guard_begin();
+            int frame_ok = machine_run_frame() >= 0;
+            hostio_door_guard_end();
+            if (!frame_ok) break;
             session_frame();
             hint_frame();
             if (was_running && !S.running && S.continued) checkpoint_delete(contp);   /* a continued game has ended */

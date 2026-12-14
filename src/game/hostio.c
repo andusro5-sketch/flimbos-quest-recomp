@@ -33,6 +33,25 @@ int hostio_at_door(void) {
     return y1 == r[0x9084] && row == r[0x9085];
 }
 
+/* The game has one input for jumping and for going through a door: the stick pushed up on its own, which in a
+ * doorway means the door. The port has a jump button and a separate up, so the jump button should always jump.
+ * For a frame in which it is held without up, at a doorway, the doors' rows are hidden (set to an impossible
+ * $FF), the game's door test ($2616-$2673) fails, and it carries on into its jump as anywhere else; after the
+ * frame they are put back. Nothing else reads these rows except after a door has been entered ($1D11). */
+static const u16 door_rows[4] = { 0xA24F, 0x9081, 0x9083, 0x9085 };
+static int door_saved[4], door_hidden;
+
+void hostio_door_guard_begin(void) {
+    if (build != BUILD_TAPE || !input_jump_without_up() || !hostio_at_door()) return;
+    for (int i = 0; i < 4; i++) { door_saved[i] = M.ram[door_rows[i]]; M.ram[door_rows[i]] = 0xFF; }
+    door_hidden = 1;
+}
+void hostio_door_guard_end(void) {
+    if (!door_hidden) return;
+    for (int i = 0; i < 4; i++) M.ram[door_rows[i]] = (u8)door_saved[i];
+    door_hidden = 0;
+}
+
 int hostio_at_shop_door(void) {
     if (build != BUILD_TAPE || M.ram[0x74A4]) return 0;
     const u8 *r = M.ram;

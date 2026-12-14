@@ -45,6 +45,7 @@ void input_update(const InputDevice *d);       /* call once per frame */
 
 uint8_t input_joy_gameplay(void);   /* player control */
 uint8_t input_joy_menu(void);       /* shop grid, other menus */
+int input_jump_without_up(void);   /* jump button held with no up: hostio keeps it out of doorways */
 int     input_confirm_held(void);   /* "fire" in title/menus */
 int     input_pause_pressed(void);  /* edge: Start pressed this frame */
 int     input_option_pressed(int n);/* edge: 0..3 = F1/F3/F5/F7 (Back maps to F1) */

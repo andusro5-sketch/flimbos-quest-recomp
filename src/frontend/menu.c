@@ -227,7 +227,7 @@ void menu_draw(const Menu *m, const Settings *s, uint8_t *fb, int pitch, int w, 
         heading(fb, pitch, w, h, cx, by + 20, "SECRET PASSAGE");
         for (int i = 0; i < 8; i++) {
             int y = by + 36 + i * 14, sel = i == m->sel;
-            char t[16]; if (i < 7) snprintf(t, sizeof t, "LEVEL %d", i + 1); else snprintf(t, sizeof t, "BACK");
+            char t[24]; if (i < 7) snprintf(t, sizeof t, "LEVEL %d", i + 1); else snprintf(t, sizeof t, "BACK");
             if (sel) for (int yy = y - 3; yy < y + 10; yy++)
                 for (int xx = cx - 50 + (int)(noise(2, yy) % 2); xx < cx + 50 - (int)(noise(3, yy) % 2); xx++) px(fb, pitch, w, h, xx, yy, 9);
             font_draw(fb, pitch, w, h, cx - font_text_width(t) / 2, y, t, sel ? 1 : 0, -1);
