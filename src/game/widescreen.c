@@ -118,6 +118,7 @@ void widescreen_observe_write(u16 a, u8 v) {
     if (hi == 1 && full > 640) full -= 512;
     vic_spr_xreg[s] = v | (M.fc << 8);
     vic_spr_xfull[s] = full;
+    vic_spr_inner[s] = M.ram[(u16)(0x037E + M.x)] == 0;   /* object switched off ($037E,X = 0): keep it to the original's view */
 }
 static void full_on(int on) {
     if (on && !machine_write_observer) machine_write_observer = widescreen_observe_write;

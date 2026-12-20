@@ -11,7 +11,7 @@ int (*vic_ext_cell)(int row, int col, uint8_t *code, uint8_t *colour);
 int (*vic_ext_row_ok)(int row);
 int vic_ext_cols = 40;
 void (*vic_wide_line_fix)(int raster, uint8_t *line, int width);
-int vic_spr_xfull[8]; int vic_spr_xreg[8] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+int vic_spr_xfull[8]; int vic_spr_xreg[8] = { -1, -1, -1, -1, -1, -1, -1, -1 }; int vic_spr_inner[8];
 const uint32_t vic_palette[16] = {
     0x000000, 0xFFFFFF, 0x883932, 0x67B6BD, 0x8B3F96, 0x55A049, 0x40318D, 0xBFCE72,
     0x8B5429, 0x574200, 0xB86962, 0x505050, 0x787878, 0x94E089, 0x7869C4, 0x9F9F9F };
@@ -116,9 +116,15 @@ void vic_end_of_line(int raster) {
         int xexp = (v[0x1D] >> s) & 1, mc = (v[0x1C] >> s) & 1, behind = (v[0x1B] >> s) & 1;
         u8 col = v[0x27 + s] & 15;
         u32 data = (vram(bank, ptr + spr[s].row * 3) << 16) | (vram(bank, ptr + spr[s].row * 3 + 1) << 8) | vram(bank, ptr + spr[s].row * 3 + 2);
+        int clip_l = 0, clip_r = LW;
         if (vic_wide) {
             /* the game computes x as a 9-bit two's complement value: 368..511 are left of the screen */
-            if (sx == vic_spr_xreg[s]) sx = vic_spr_xfull[s];
+            if (sx == vic_spr_xreg[s]) {
+                sx = vic_spr_xfull[s];
+                /* an object the game has switched off can still hold a picture; the original leaves it where its
+                 * border hides it, so the extension doesn't show it either */
+                if (vic_spr_inner[s]) { clip_l = X0 + ((d016 & 8) ? 0 : 7); clip_r = X0 + ((d016 & 8) ? 320 : 311); }
+            }
             else if (sx >= 368) sx -= 512;
             /* an object reaching past either end of the level (into side columns with nothing in them) is not
              * drawn at all: the original never shows it, and cut off at the level's edge it looks like debris */
@@ -133,7 +139,7 @@ void vic_end_of_line(int raster) {
             if (c < 0) continue;
             for (int e = 0; e <= xexp; e++) {
                 int x = X0 + sx - 24 + bx * (1 + xexp) + e;
-                if (x < 0 || x >= LW || hide[x]) continue;
+                if (x < clip_l || x >= clip_r || x < 0 || x >= LW || hide[x]) continue;
                 if (behind && fg[x]) continue;
                 line[x] = (u8)c;
             }
