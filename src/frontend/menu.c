@@ -7,7 +7,7 @@
 
 enum { IT_RESUME, IT_LIVES, IT_CLOCK, IT_WIDE, IT_CRT, IT_INTSCALE, IT_FULLSCREEN, IT_SID, IT_VOLUME, IT_TIMER, IT_PROGRESS,
        IT_HINT, IT_INTRO, IT_ACH, IT_SAVE_QUIT, IT_RESET, IT_QUIT, IT_COUNT };
-static const char *const labels[IT_COUNT] = { "RESUME", "UNLIMITED LIVES", "TIME LIMIT", "WIDESCREEN", "CRT FILTER", "INTEGER SCALING", "FULLSCREEN",
+static const char *const labels[IT_COUNT] = { "RESUME", "UNLIMITED LIVES", "DISABLE TIMER", "WIDESCREEN", "CRT FILTER", "INTEGER SCALING", "FULLSCREEN",
     "SID CHIP", "VOLUME", "RUN TIMER", "LEVEL PROGRESS", "SCROLL HINT", "LOADING SCREEN", "ACHIEVEMENTS", "SAVE AND QUIT", "RESTART GAME", "QUIT" };
 
 void menu_open(Menu *m) { m->open = 1; m->sel = 0; m->page = 0; m->repeat = 0; m->top = 0; m->armed = -1; }
@@ -30,7 +30,7 @@ static void value(const Settings *s, int i, char *o, int n) {
         else snprintf(o, (size_t)n, "NO GAME");
         break;
     case IT_LIVES: snprintf(o, (size_t)n, "%s", s->unlimited_lives ? "ON" : "OFF"); break;
-    case IT_CLOCK: snprintf(o, (size_t)n, "%s", s->stop_clock ? "OFF" : "ON"); break;
+    case IT_CLOCK: snprintf(o, (size_t)n, "%s", s->stop_clock ? "ON" : "OFF"); break;
     case IT_HINT: if (s->hint) snprintf(o, (size_t)n, "AFTER %dS", s->hint_delay); else snprintf(o, (size_t)n, "OFF"); break;
     case IT_ACH: { int c = 0; for (int a = 0; a < ACH_COUNT; a++) c += S.unlocked[a]; snprintf(o, (size_t)n, "%d/%d", c, ACH_COUNT); } break;
     }
