@@ -58,7 +58,7 @@ int settings_load(const char *path, Settings *s, int *bad) {
             if (!strcmp(section, "controller") && !strcmp(k, "stick_deadzone")) { s->stick_deadzone = clampi(strtol(v, 0, 10), 0, 32767); known = 1; }
         } else if (!strcmp(section, "game")) {
             if (!strcmp(k, "up_jumps")) { s->up_jumps = atoi(v) != 0; known = 1; }
-            if (!strcmp(k, "unlimited_lives")) { s->unlimited_lives = atoi(v) != 0; known = 1; }
+            if (!strcmp(k, "unlimited_lives")) known = 1;   /* older files: ignored, help is off at every start */
         } else if (!strcmp(section, "sound")) {
             if (!strcmp(k, "sid_model")) { s->sid_model = atoi(v) == 8580 ? 8580 : 6581; known = 1; }
             if (!strcmp(k, "volume")) { s->volume = clampi(strtol(v, 0, 10), 0, 100); known = 1; }
@@ -68,7 +68,7 @@ int settings_load(const char *path, Settings *s, int *bad) {
             if (!strcmp(k, "achievements")) { s->achievements = atoi(v) != 0; known = 1; }
             if (!strcmp(k, "save_hiscores")) { s->save_hiscores = atoi(v) != 0; known = 1; }
             if (!strcmp(k, "intro")) { s->intro = atoi(v) != 0; known = 1; }
-            if (!strcmp(k, "hint")) { s->hint = atoi(v) != 0; known = 1; }
+            if (!strcmp(k, "hint")) known = 1;               /* older files: ignored, help is off at every start */
             if (!strcmp(k, "hint_delay")) { s->hint_delay = clampi(strtol(v, 0, 10), 0, 3600); known = 1; }
         } else if (!strcmp(section, "window")) {
             if (!strcmp(k, "fullscreen")) { s->fullscreen = atoi(v) != 0; known = 1; }
@@ -116,8 +116,8 @@ int settings_save(const char *path, const Settings *d) {
     fprintf(f, "; 0..32767\nstick_deadzone = %d\n\n", d->stick_deadzone);
     fprintf(f, "[game]\n"
                "; 1 = the original joystick control: pushing up also jumps\nup_jumps = %d\n"
-               "; 1 = losing a life costs nothing (no records or achievements in such a game)\nunlimited_lives = %d\n\n",
-               d->up_jumps, d->unlimited_lives);
+               "; Unlimited lives, the time limit and the scroll hint are set in the pause menu and are off at every start.\n\n",
+               d->up_jumps);
     fprintf(f, "[sound]\n"
                "; 6581 (original C64, what the music was written for) or 8580 (C64C). F10 switches.\nsid_model = %d\n"
                "; 0..100\nvolume = %d\n\n", d->sid_model, d->volume);
@@ -137,9 +137,9 @@ int settings_save(const char *path, const Settings *d) {
                "; how far through the level you are, and mystery-code letters found\nprogress = %d\n"
                "; achievements (list in the pause menu), kept in flimbo_save.txt\nachievements = %d\n"
                "; keep the high-score table between sessions (flimbo_save.txt)\nsave_hiscores = %d\n"
-               "; arrow pointing to the creature that carries a scroll, after hint_delay seconds without\n"
-               "; finding one (0 = always)\nhint = %d\nhint_delay = %d\n",
-               d->intro, d->show_timer, d->show_progress, d->achievements, d->save_hiscores, d->hint, d->hint_delay);
+               "; scroll hint (switched on in the pause menu): seconds without finding a scroll before the arrow\n"
+               "; points to the creature carrying one (0 = at once)\nhint_delay = %d\n",
+               d->intro, d->show_timer, d->show_progress, d->achievements, d->save_hiscores, d->hint_delay);
     fclose(f);
     return 0;
 }

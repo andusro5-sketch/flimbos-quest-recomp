@@ -5,9 +5,9 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { IT_RESUME, IT_LIVES, IT_WIDE, IT_CRT, IT_INTSCALE, IT_FULLSCREEN, IT_SID, IT_VOLUME, IT_TIMER, IT_PROGRESS,
+enum { IT_RESUME, IT_LIVES, IT_CLOCK, IT_WIDE, IT_CRT, IT_INTSCALE, IT_FULLSCREEN, IT_SID, IT_VOLUME, IT_TIMER, IT_PROGRESS,
        IT_HINT, IT_INTRO, IT_ACH, IT_SAVE_QUIT, IT_RESET, IT_QUIT, IT_COUNT };
-static const char *const labels[IT_COUNT] = { "RESUME", "UNLIMITED LIVES", "WIDESCREEN", "CRT FILTER", "INTEGER SCALING", "FULLSCREEN",
+static const char *const labels[IT_COUNT] = { "RESUME", "UNLIMITED LIVES", "TIME LIMIT", "WIDESCREEN", "CRT FILTER", "INTEGER SCALING", "FULLSCREEN",
     "SID CHIP", "VOLUME", "RUN TIMER", "LEVEL PROGRESS", "SCROLL HINT", "LOADING SCREEN", "ACHIEVEMENTS", "SAVE AND QUIT", "RESTART GAME", "QUIT" };
 
 void menu_open(Menu *m) { m->open = 1; m->sel = 0; m->page = 0; m->repeat = 0; m->top = 0; m->armed = -1; }
@@ -30,6 +30,7 @@ static void value(const Settings *s, int i, char *o, int n) {
         else snprintf(o, (size_t)n, "NO GAME");
         break;
     case IT_LIVES: snprintf(o, (size_t)n, "%s", s->unlimited_lives ? "ON" : "OFF"); break;
+    case IT_CLOCK: snprintf(o, (size_t)n, "%s", s->stop_clock ? "OFF" : "ON"); break;
     case IT_HINT: if (s->hint) snprintf(o, (size_t)n, "AFTER %dS", s->hint_delay); else snprintf(o, (size_t)n, "OFF"); break;
     case IT_ACH: { int c = 0; for (int a = 0; a < ACH_COUNT; a++) c += S.unlocked[a]; snprintf(o, (size_t)n, "%d/%d", c, ACH_COUNT); } break;
     }
@@ -49,6 +50,7 @@ static int change(Settings *s, int i, int dir) {
     case IT_PROGRESS: s->show_progress ^= 1; return MENU_CHANGED;
     case IT_INTRO: s->intro ^= 1; return MENU_CHANGED;
     case IT_LIVES: s->unlimited_lives ^= 1; return MENU_CHANGED;
+    case IT_CLOCK: s->stop_clock ^= 1; return MENU_CHANGED;
     case IT_HINT: {   /* off, 0, 30, 60, 120, 300 seconds */
         static const int steps[] = { -1, 0, 30, 60, 120, 300 }; int cur = 0;
         for (int k = 0; k < 6; k++) if ((s->hint ? s->hint_delay : -1) == steps[k]) cur = k;

@@ -264,29 +264,6 @@
       }
     },
     {
-      "id": "unlimited_lives",
-      "label": "Unlimited lives",
-      "group": "Game",
-      "help": "Losing a life costs nothing. Games played like this don't count for records or achievements.",
-      "defaults": {
-        "game/unlimited_lives": "0"
-      },
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "game/unlimited_lives": "0"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "game/unlimited_lives": "1"
-          }
-        }
-      ]
-    },
-    {
       "id": "up_jumps",
       "label": "Up on the stick jumps",
       "group": "Game",
@@ -421,35 +398,9 @@
       ]
     },
     {
-      "id": "hint",
-      "label": "Scroll hint arrow",
-      "group": "Extras",
-      "help": "An arrow at the side of the screen points to the creature carrying a scroll, if you haven't found it. Once the arrow has come up, that game earns no achievements and goes on no leaderboard, as with unlimited lives.",
-      "defaults": {
-        "extras/hint": "0"
-      },
-      "choices": [
-        {
-          "label": "On",
-          "set": {
-            "extras/hint": "1"
-          }
-        },
-        {
-          "label": "Off",
-          "set": {
-            "extras/hint": "0"
-          }
-        }
-      ]
-    },
-    {
       "id": "hint_delay",
-      "label": "Hint arrow appears after",
+      "label": "Scroll hint delay",
       "group": "Extras",
-      "when": {
-        "extras/hint": "1"
-      },
       "defaults": {
         "extras/hint_delay": "60"
       },
@@ -459,7 +410,8 @@
         "max": 300,
         "step": 10,
         "format": "%g s"
-      }
+      },
+      "help": "How long without finding a scroll before the hint arrow appears. The hint itself is switched on in the pause menu, and is off every time the game starts."
     },
     {
       "id": "sid_model",

@@ -10,6 +10,7 @@ int main(int argc, char **argv) {
     Settings s; settings_default(&s); Menu m = {0}; menu_open(&m);
     InputDevice down = {0}, right = {0}, ok = {0}, back = {0}; down.dpad_down = 1; right.dpad_right = 1; ok.btn_confirm = 1; back.btn_menu = 1;
     press(&m, &s, down); press(&m, &s, ok); CHECK(s.unlimited_lives == 1);   /* unlimited lives */
+    press(&m, &s, down); CHECK(!s.stop_clock); press(&m, &s, ok); CHECK(s.stop_clock == 1);   /* time limit off */
     press(&m, &s, down);                                      /* -> widescreen */
     CHECK(press(&m, &s, right) & MENU_CHANGED); CHECK(s.widescreen == WS_FULL);
     press(&m, &s, right); CHECK(s.widescreen == WS_OFF);

@@ -11,7 +11,7 @@ menu (Esc / Start) or in `flimbo.ini`.
 | Achievements (29), with a message when one is unlocked; list in the pause menu | top centre | `[extras] achievements` |
 | High-score table kept between sessions | the game's own table | `[extras] save_hiscores` |
 | Save and continue, from the start of a level | pause menu: SAVE AND QUIT | |
-| Scroll hint (off by default): an arrow to the creature carrying a scroll, after 60 s (adjustable) without finding one | at the edge of the view, or above the creature | `[extras] hint`, `hint_delay` |
+| Scroll hint: an arrow to the creature carrying a scroll, after 60 s (adjustable) without finding one | at the edge of the view, or above the creature | pause menu; `[extras] hint_delay` |
 | Widescreen, including a wider status panel | | `[window] widescreen` |
 | CRT look (scanlines, soft colour bleed) | | `[window] crt` |
 | Whole-number scaling only (sharpest pixels) | | `[window] integer_scale` |
@@ -19,6 +19,15 @@ menu (Esc / Start) or in `flimbo.ini`.
 Times are counted in emulated frames (50.12 per second), so they do not depend on how fast the PC is. The run
 timer starts when a new game starts and stops when the ending begins. Records, achievements and the high-score
 table are kept in `flimbo_save.txt` next to the program (plain text; delete it to start afresh).
+
+## Help: unlimited lives, time limit off, scroll hint
+Three pause-menu options make the game easier: **UNLIMITED LIVES** (losing a life costs nothing), **TIME LIMIT
+OFF** (the clock stands still) and **SCROLL HINT** (below). They are off every time the game starts, whatever
+they were last time, so a game is never played with help by accident. A game played with any of them earns no
+achievements, sets no records and goes on no leaderboard.
+
+The game has one clock for the whole quest: 18 minutes at the start, carried from level to level, and every
+hourglass bought in the shop adds 2 minutes. When it runs out the game is over, even with unlimited lives.
 
 ## Achievements
 LEVEL 1-7 CLEARED, QUEST COMPLETE (reach the ending), FLAWLESS (complete a level without losing a life),
@@ -42,7 +51,7 @@ or **NEW GAME**; continuing puts you at the very start of that level ("GET READY
   Fastest Quest leaderboard: retrying a level from a save would make those too easy.
 
 ## Scroll hint
-Off by default. Once the arrow has come up, that game counts like one with unlimited lives: it earns no achievements,
+Off at every start. Once the arrow has come up, that game counts like one with unlimited lives: it earns no achievements,
 sets no best times and goes on no leaderboard (a message says so the first time). Having the hint switched on costs
 nothing until the arrow actually appears.
 
@@ -64,6 +73,6 @@ money), BIG SPENDER (5000 coins spent in one game), MISER (the game without buyi
 (1000 coins collected on one level), SECOND WIND (lose a life on a level, then clear it on your last), PERSISTENCE
 (10 games) and NIGHT OWL (playing between midnight and 4am).
 
-A letter counts as bought when it arrives right after money was spent. With unlimited lives on, no achievements
-or records are given.
+A letter counts as bought when it arrives right after money was spent. With unlimited lives on or the time limit
+off, no achievements or records are given.
 
