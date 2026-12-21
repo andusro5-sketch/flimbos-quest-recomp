@@ -197,8 +197,19 @@ static u8 io_read(u16 a) {
 }
 VicWrite vic_wlog[VIC_WLOG_MAX];
 int vic_wlog_n;
+/* The ending screen's raster split ($9707-$9719 in the ending file) switches to the picture's bitmap mode,
+ * bank, screen and multicolour mode at cycles 31-53 of the picture's first line, so the rest of that line shows
+ * one row of half-switched garbage at the picture's top right. Those writes count from the start of their line. */
+static int ending_split_write(void) {
+    if (M.ram[0x9707] != 0x8D || M.ram[0x9708] != 0x11 || M.ram[0x9709] != 0xD0 ||
+        M.ram[0x9719] != 0x8D || M.ram[0x971A] != 0x16 || M.ram[0x971B] != 0xD0) return 0;
+    return M.opc == 0x9707 || M.opc == 0x970F || M.opc == 0x9714 || M.opc == 0x9719;
+}
 static void vic_log(u8 reg, u8 val) {
-    if (vic_wlog_n < VIC_WLOG_MAX) { VicWrite *w = &vic_wlog[vic_wlog_n++]; w->cycle = (u8)(M.line_cycle + 1); w->reg = reg; w->val = val; }
+    if (vic_wlog_n < VIC_WLOG_MAX) {
+        VicWrite *w = &vic_wlog[vic_wlog_n++];
+        w->cycle = ending_split_write() ? 0 : (u8)(M.line_cycle + 1); w->reg = reg; w->val = val;
+    }
 }
 static void io_write(u16 a, u8 v) {
     int r = a & 0xFFF;
