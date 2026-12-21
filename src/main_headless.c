@@ -18,6 +18,8 @@
 #include "game/widescreen.h"
 #include "game/session.h"
 #include "game/hint.h"
+#include "game/cheats.h"
+static Cheats cheats; static int use_cheats;
 #include <stdlib.h>
 static void write_ppm(const char *p);
 
@@ -84,6 +86,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "-cimg")) { cimgpath = argv[++i]; cimg = calloc(65536, 1); FILE *cf = fopen(cimgpath, "rb"); if (cf) { if (fread(cimg, 1, 65536, cf)) {} fclose(cf); } }
         else if (!strcmp(argv[i], "-trace")) { machine_trace_frame = atol(argv[++i]); machine_trace_out = fopen(argv[++i], "w"); }
         else if (!strcmp(argv[i], "-session")) { S.show_timer = S.show_progress = S.achievements = S.save_hiscores = 1; session_init(argv[++i]); }
+        else if (!strcmp(argv[i], "-cheats")) { const char *c = argv[++i]; cheats.unlimited_lives = !!strchr(c, 'L'); cheats.stop_clock = !!strchr(c, 'T'); cheats.invincible = !!strchr(c, 'I'); cheats.one_hit = !!strchr(c, 'K'); use_cheats = 1; }   /* L lives, T timer, I invincible, K one-hit kills */
         else if (!strcmp(argv[i], "-hint")) hint_opt.delay_seconds = atoi(argv[++i]);
         else if (!strcmp(argv[i], "-wide")) widescreen_set(atoi(argv[++i]));   /* 0 = off, 1 = on */
         else if (!strcmp(argv[i], "-vic")) vicdump_frame = atol(argv[++i]);
@@ -140,6 +143,7 @@ int main(int argc, char **argv) {
         input_update(&d);
         cur_frame = fr;
         for (int k = 0; k < npoke; k++) if (pokes[k].frame == fr) M.ram[pokes[k].addr] = pokes[k].val;
+        if (use_cheats && widescreen_level_on_screen()) cheats_apply(&cheats);
         widescreen_frame();
         hostio_frame_fixes();
         hostio_door_guard_begin();

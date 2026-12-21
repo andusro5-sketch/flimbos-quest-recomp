@@ -20,11 +20,19 @@ Times are counted in emulated frames (50.12 per second), so they do not depend o
 timer starts when a new game starts and stops when the ending begins. Records, achievements and the high-score
 table are kept in `flimbo_save.txt` next to the program (plain text; delete it to start afresh).
 
-## Help: unlimited lives, disable timer, scroll hint
-Three pause-menu options make the game easier: **UNLIMITED LIVES** (losing a life costs nothing), **DISABLE
-TIMER** (the clock stands still) and **SCROLL HINT** (below). They are off every time the game starts, whatever
-they were last time, so a game is never played with help by accident. A game played with any of them earns no
-achievements, sets no records and goes on no leaderboard.
+## Cheats
+The pause menu's **CHEATS** page:
+
+| Cheat | What it does |
+|---|---|
+| UNLIMITED LIVES | losing a life costs nothing (the original's own hidden switch) |
+| DISABLE TIMER | the clock stands still |
+| INVINCIBLE | creatures can't hurt Flimbo, and ones he touches are knocked out for points (the protection sold in the shop, kept on). Falling off the bottom of the screen and the clock running out still cost a life |
+| ONE-HIT KILLS | the first shot that hits a creature kills it |
+| SCROLL HINT | an arrow to the scroll carrier (below) |
+
+They are all off every time the game starts, whatever they were last time, so a game is never played with help
+by accident. A game played with any of them earns no achievements, sets no records and goes on no leaderboard.
 
 The game has one clock for the whole quest: 18 minutes at the start, carried from level to level, and every
 hourglass bought in the shop adds 2 minutes. When it runs out the game is over, even with unlimited lives.
@@ -73,5 +81,5 @@ money), BIG SPENDER (5000 coins spent in one game), MISER (the game without buyi
 (1000 coins collected on one level), SECOND WIND (lose a life on a level, then clear it on your last), PERSISTENCE
 (10 games) and NIGHT OWL (playing between midnight and 4am).
 
-A letter counts as bought when it arrives right after money was spent. With unlimited lives or disable timer on, no achievements or records are given.
+A letter counts as bought when it arrives right after money was spent. With any cheat on, no achievements or records are given.
 

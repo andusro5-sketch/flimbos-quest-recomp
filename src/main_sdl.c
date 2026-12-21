@@ -19,6 +19,7 @@
 #include "c64/vic.h"
 #include "mods/mods.h"
 #include "game/checkpoint.h"
+#include "game/cheats.h"
 #include "game/game.h"
 #include "game/hostio.h"
 #include "input.h"
@@ -466,10 +467,9 @@ int main(int argc, char **argv) {
             nsidw = 0;
             widescreen_frame();
             if (tape_build && !intro) {
-                M.ram[0x7F] = cfg.unlimited_lives ? 1 : 0;
-                /* time limit off: the clock counts a second each time zero page $2A runs out ($2898); keep it full */
-                if (cfg.stop_clock) M.ram[0x2A] = 0x30;
-                session_set_unlimited_lives(cfg.unlimited_lives || cfg.stop_clock);
+                Cheats ch = { cfg.unlimited_lives, cfg.stop_clock, cfg.invincible, cfg.one_hit };
+                cheats_apply(&ch);
+                session_set_unlimited_lives(cheats_any(&ch));
             }
             session_set_extras_on(cfg.widescreen != WS_OFF || cfg.hint);
             hostio_frame_fixes();   /* repairs a stuck state of the original (invisible enemies), see hostio.c */

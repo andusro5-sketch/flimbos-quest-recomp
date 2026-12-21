@@ -93,7 +93,7 @@ The 29 achievements in the Extras menu are also reported to [RecompLauncher](htt
 Recomp Achievements, using the [RecompAchievements](https://github.com/elripalda/RecompAchievements) library
 (fetched at build time, pinned to one commit). The list it uses is `docs/recomp-achievements-list.json`, with two
 leaderboards: high score and fastest quest. Achievements you already had in your save are sent as earlier unlocks,
-and a game with unlimited lives or the timer disabled counts as casual. Outside the launcher the library does nothing. Set
+and a game played with any cheat on counts as casual. Outside the launcher the library does nothing. Set
 `RL_ACH_TEST=docs/recomp-achievements-list.json` to see what would be sent, or build with
 `-DFLIMBO_RECOMP_ACHIEVEMENTS=OFF` to leave it out.
 

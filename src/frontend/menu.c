@@ -5,10 +5,14 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { IT_RESUME, IT_LIVES, IT_CLOCK, IT_WIDE, IT_CRT, IT_INTSCALE, IT_FULLSCREEN, IT_SID, IT_VOLUME, IT_TIMER, IT_PROGRESS,
-       IT_HINT, IT_INTRO, IT_ACH, IT_SAVE_QUIT, IT_RESET, IT_QUIT, IT_COUNT };
-static const char *const labels[IT_COUNT] = { "RESUME", "UNLIMITED LIVES", "DISABLE TIMER", "WIDESCREEN", "CRT FILTER", "INTEGER SCALING", "FULLSCREEN",
-    "SID CHIP", "VOLUME", "RUN TIMER", "LEVEL PROGRESS", "SCROLL HINT", "LOADING SCREEN", "ACHIEVEMENTS", "SAVE AND QUIT", "RESTART GAME", "QUIT" };
+enum { IT_RESUME, IT_CHEATS, IT_WIDE, IT_CRT, IT_INTSCALE, IT_FULLSCREEN, IT_SID, IT_VOLUME, IT_TIMER, IT_PROGRESS,
+       IT_INTRO, IT_ACH, IT_SAVE_QUIT, IT_RESET, IT_QUIT, IT_COUNT };
+static const char *const labels[IT_COUNT] = { "RESUME", "CHEATS", "WIDESCREEN", "CRT FILTER", "INTEGER SCALING", "FULLSCREEN",
+    "SID CHIP", "VOLUME", "RUN TIMER", "LEVEL PROGRESS", "LOADING SCREEN", "ACHIEVEMENTS", "SAVE AND QUIT", "RESTART GAME", "QUIT" };
+/* the CHEATS page (page 4): all off at every start; any of them on means no achievements or records */
+enum { CH_LIVES = 100, CH_CLOCK, CH_INVINCIBLE, CH_ONE_HIT, CH_HINT, CH_BACK, CH_END };
+#define CH_COUNT (CH_END - CH_LIVES)
+static const char *const ch_labels[CH_COUNT] = { "UNLIMITED LIVES", "DISABLE TIMER", "INVINCIBLE", "ONE-HIT KILLS", "SCROLL HINT", "BACK" };
 
 void menu_open(Menu *m) { m->open = 1; m->sel = 0; m->page = 0; m->repeat = 0; m->top = 0; m->armed = -1; }
 void menu_open_page(Menu *m, int page) { menu_open(m); m->page = page; m->picked = 0; }
@@ -29,9 +33,13 @@ static void value(const Settings *s, int i, char *o, int n) {
         if (S.running && checkpoint_current()->have) snprintf(o, (size_t)n, "AT LEVEL %d", checkpoint_current()->level + 1);
         else snprintf(o, (size_t)n, "NO GAME");
         break;
-    case IT_LIVES: snprintf(o, (size_t)n, "%s", s->unlimited_lives ? "ON" : "OFF"); break;
-    case IT_CLOCK: snprintf(o, (size_t)n, "%s", s->stop_clock ? "ON" : "OFF"); break;
-    case IT_HINT: if (s->hint) snprintf(o, (size_t)n, "AFTER %dS", s->hint_delay); else snprintf(o, (size_t)n, "OFF"); break;
+    case IT_CHEATS: { int c = s->unlimited_lives + s->stop_clock + s->invincible + s->one_hit + (s->hint != 0);
+        if (c) snprintf(o, (size_t)n, "%d ON", c); else snprintf(o, (size_t)n, "OFF"); } break;
+    case CH_LIVES: snprintf(o, (size_t)n, "%s", s->unlimited_lives ? "ON" : "OFF"); break;
+    case CH_CLOCK: snprintf(o, (size_t)n, "%s", s->stop_clock ? "ON" : "OFF"); break;
+    case CH_INVINCIBLE: snprintf(o, (size_t)n, "%s", s->invincible ? "ON" : "OFF"); break;
+    case CH_ONE_HIT: snprintf(o, (size_t)n, "%s", s->one_hit ? "ON" : "OFF"); break;
+    case CH_HINT: if (s->hint) snprintf(o, (size_t)n, "AFTER %dS", s->hint_delay); else snprintf(o, (size_t)n, "OFF"); break;
     case IT_ACH: { int c = 0; for (int a = 0; a < ACH_COUNT; a++) c += S.unlocked[a]; snprintf(o, (size_t)n, "%d/%d", c, ACH_COUNT); } break;
     }
 }
@@ -49,9 +57,11 @@ static int change(Settings *s, int i, int dir) {
     case IT_TIMER: s->show_timer ^= 1; return MENU_CHANGED;
     case IT_PROGRESS: s->show_progress ^= 1; return MENU_CHANGED;
     case IT_INTRO: s->intro ^= 1; return MENU_CHANGED;
-    case IT_LIVES: s->unlimited_lives ^= 1; return MENU_CHANGED;
-    case IT_CLOCK: s->stop_clock ^= 1; return MENU_CHANGED;
-    case IT_HINT: {   /* off, 0, 30, 60, 120, 300 seconds */
+    case CH_LIVES: s->unlimited_lives ^= 1; return MENU_CHANGED;
+    case CH_CLOCK: s->stop_clock ^= 1; return MENU_CHANGED;
+    case CH_INVINCIBLE: s->invincible ^= 1; return MENU_CHANGED;
+    case CH_ONE_HIT: s->one_hit ^= 1; return MENU_CHANGED;
+    case CH_HINT: {   /* off, 0, 30, 60, 120, 300 seconds */
         static const int steps[] = { -1, 0, 30, 60, 120, 300 }; int cur = 0;
         for (int k = 0; k < 6; k++) if ((s->hint ? s->hint_delay : -1) == steps[k]) cur = k;
         cur = (cur + 6 + step) % 6;
@@ -92,6 +102,16 @@ int menu_update(Menu *m, Settings *s, const InputDevice *d) {
         m->prev = *d;
         return r;
     }
+    if (m->page == 4) {                     /* cheats, then BACK */
+        if (eu) m->sel = (m->sel + CH_COUNT - 1) % CH_COUNT;
+        if (ed) m->sel = (m->sel + 1) % CH_COUNT;
+        if (el) r |= change(s, CH_LIVES + m->sel, -1);
+        if (er) r |= change(s, CH_LIVES + m->sel, +1);
+        if ((ok && CH_LIVES + m->sel == CH_BACK) || back) { m->page = 0; m->sel = IT_CHEATS; }
+        else if (ok) r |= change(s, CH_LIVES + m->sel, 0);
+        m->prev = *d;
+        return r;
+    }
     if (m->page == 1) {                     /* achievements list */
         if (eu && m->top > 0) m->top--;
         if (ed && m->top < ACH_COUNT - 8) m->top++;
@@ -110,6 +130,7 @@ int menu_update(Menu *m, Settings *s, const InputDevice *d) {
             else if (m->sel == IT_QUIT) r |= MENU_QUIT;
             else if (m->sel == IT_RESET) { m->open = 0; r |= MENU_CLOSED | MENU_RESET; }
             else if (m->sel == IT_ACH) { m->page = 1; m->top = 0; }
+            else if (m->sel == IT_CHEATS) { m->page = 4; m->sel = 0; }
             else r |= change(s, m->sel, 0);
         }
         if (back) { m->open = 0; r |= MENU_CLOSED; }
@@ -234,6 +255,24 @@ void menu_draw(const Menu *m, const Settings *s, uint8_t *fb, int pitch, int w, 
                 for (int xx = cx - 50 + (int)(noise(2, yy) % 2); xx < cx + 50 - (int)(noise(3, yy) % 2); xx++) px(fb, pitch, w, h, xx, yy, 9);
             font_draw(fb, pitch, w, h, cx - font_text_width(t) / 2, y, t, sel ? 1 : 0, -1);
         }
+        return;
+    }
+    if (m->page == 4) {
+        int bh = CH_COUNT * 12 + 88, by = 136 - bh / 2;
+        scroll(fb, pitch, w, h, bx, by, bw, bh);
+        heading(fb, pitch, w, h, cx, by + 20, "CHEATS");
+        for (int i = 0; i < CH_COUNT; i++) {
+            int y = by + 34 + i * 12 + (i == CH_COUNT - 1 ? 6 : 0), sel = i == m->sel;
+            if (sel) for (int yy = y - 2; yy < y + 9; yy++)
+                for (int xx = bx + 6 + (int)(noise(2, yy) % 2); xx < bx + bw - 6 - (int)(noise(3, yy) % 2); xx++) px(fb, pitch, w, h, xx, yy, 9);
+            font_draw(fb, pitch, w, h, bx + 12, y, ch_labels[i], sel ? 1 : 0, -1);
+            value(s, CH_LIVES + i, v, sizeof v);
+            if (v[0]) font_draw(fb, pitch, w, h, bx + bw - 12 - font_text_width(v), y, v, sel ? 7 : 9, -1);
+        }
+        const char *note = "NO ACHIEVEMENTS WHILE ON", *note2 = "ALL OFF AT EVERY START";
+        int ny = by + 34 + CH_COUNT * 12 + 10;
+        font_draw(fb, pitch, w, h, cx - font_text_width(note) / 2, ny, note, 9, -1);
+        font_draw(fb, pitch, w, h, cx - font_text_width(note2) / 2, ny + 10, note2, 9, -1);
         return;
     }
     int bh = IT_COUNT * 12 + 62, by = 136 - bh / 2;

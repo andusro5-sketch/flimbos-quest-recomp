@@ -116,7 +116,7 @@ int settings_save(const char *path, const Settings *d) {
     fprintf(f, "; 0..32767\nstick_deadzone = %d\n\n", d->stick_deadzone);
     fprintf(f, "[game]\n"
                "; 1 = the original joystick control: pushing up also jumps\nup_jumps = %d\n"
-               "; Unlimited lives, disable timer and the scroll hint are set in the pause menu and are off at every start.\n\n",
+               "; Cheats (unlimited lives, disable timer, invincible, one-hit kills, scroll hint) are set in the pause menu\n; and are off at every start.\n\n",
                d->up_jumps);
     fprintf(f, "[sound]\n"
                "; 6581 (original C64, what the music was written for) or 8580 (C64C). F10 switches.\nsid_model = %d\n"

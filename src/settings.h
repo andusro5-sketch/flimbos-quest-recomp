@@ -14,7 +14,9 @@ typedef struct {
     int stick_deadzone;                    /* 0..32767 */
     int up_jumps;                          /* 1 = original control: up also jumps */
     int unlimited_lives;                   /* the game's own hidden switch (zero page $7F); pause menu only, off at every start */
-    int stop_clock;                        /* time limit off: the level clock stands still; pause menu only, off at every start */
+    int stop_clock;                        /* disable timer: the level clock stands still; pause menu only, off at every start */
+    int invincible;                        /* creatures can't hurt Flimbo; pause menu only, off at every start */
+    int one_hit;                           /* the first shot kills any creature; pause menu only, off at every start */
     int sid_model;                         /* 6581 or 8580 */
     int volume;                            /* 0..100 % */
     int fullscreen;                        /* 0/1 */
