@@ -54,7 +54,7 @@ static void write_ppm(const char *p) {
     static uint8_t pic[VIC_FB_H][VIC_WFB_W];
     for (int y = 0; y < VIC_FB_H; y++) memcpy(pic[y], vic_wide ? vic_wfb[y] : vic_fb[y], (size_t)w);
     session_draw(&pic[0][0], VIC_WFB_W, w, VIC_FB_H, vic_wide ? VIC_WIDE_EXT : 0);
-    hint_draw(&pic[0][0], VIC_WFB_W, w, VIC_FB_H, vic_wide ? VIC_WIDE_EXT : 0, vic_wide ? VIC_WIDE_EXT / 8 : 0);
+    hint_draw(&pic[0][0], VIC_WFB_W, w, VIC_FB_H, vic_wide ? VIC_WIDE_EXT : 0, vic_wide ? VIC_WIDE_OPEN / 8 : 0);
     fprintf(f, "P6 %d %d 255\n", w, VIC_FB_H);
     for (int y = 0; y < VIC_FB_H; y++) for (int x = 0; x < w; x++) {
         uint32_t c = vic_palette[pic[y][x] & 15];

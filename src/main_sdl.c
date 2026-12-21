@@ -510,7 +510,7 @@ int main(int argc, char **argv) {
             font_draw_small(&shown[0][0], VIC_WFB_W, w, VIC_FB_H, x0 + VIC_FB_X0 + 320 - font_small_width(ded), VIC_FB_H - 11, ded, 14);
         }
         session_draw(&shown[0][0], VIC_WFB_W, w, VIC_FB_H, x0);
-        hint_draw(&shown[0][0], VIC_WFB_W, w, VIC_FB_H, x0, vic_wide ? VIC_WIDE_EXT / 8 : 0);
+        hint_draw(&shown[0][0], VIC_WFB_W, w, VIC_FB_H, x0, vic_wide ? VIC_WIDE_OPEN / 8 : 0);
         if (menu.open) menu_draw(&menu, &cfg, &shown[0][0], VIC_WFB_W, w, VIC_FB_H, x0);
         SDL_Texture *use = cfg.crt && crt_tex ? crt_tex : tex;
         int lines = use == crt_tex ? VIC_FB_H * 3 : VIC_FB_H;

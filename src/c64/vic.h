@@ -18,6 +18,8 @@ extern const uint32_t vic_palette[16];   /* 0x00RRGGBB */
  * where it returns 0 the sides show the border colour. Sprites are drawn across the whole width. */
 #define VIC_WIDE_EXT 64
 #define VIC_WFB_W (VIC_FB_W + 2 * VIC_WIDE_EXT)
+/* the widescreen playfield runs to the picture's edges: the extension plus the 4:3 picture's side border */
+#define VIC_WIDE_OPEN (VIC_WIDE_EXT + VIC_FB_X0)
 extern int vic_wide;                               /* 1 = also render vic_wfb */
 extern uint8_t vic_wfb[VIC_FB_H][VIC_WFB_W];
 extern int (*vic_ext_cell)(int row, int col, uint8_t *code, uint8_t *colour);   /* col < 0 or >= 40 */

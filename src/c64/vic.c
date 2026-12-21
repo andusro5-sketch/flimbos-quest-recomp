@@ -39,7 +39,7 @@ void vic_end_of_line(int raster) {
     int badline = den_latched && raster >= 0x30 && raster <= 0xF7 && (raster & 7) == ys;
     if (badline) { display_on = 1; rc = 0; }
 
-    enum { E = VIC_WIDE_EXT, LW = VIC_WFB_W, X0 = VIC_FB_X0 + VIC_WIDE_EXT };
+    enum { E = VIC_WIDE_EXT, OPEN = VIC_WIDE_OPEN, LW = VIC_WFB_W, X0 = VIC_FB_X0 + VIC_WIDE_EXT };
     u8 line[LW]; u8 fg[LW]; u8 hide[LW];   /* hide: extension cells with nothing in them (sprites not shown) */
     memset(fg, 0, sizeof fg); memset(hide, 0, sizeof hide);
     /* the cells are drawn with the registers as they were when each was fetched (cell cx at VIC cycle 16 + cx;
@@ -66,7 +66,7 @@ void vic_end_of_line(int raster) {
     int ext = vic_wide && vic_ext_cell && display_on && !bmm && (!vic_ext_row_ok || vic_ext_row_ok(vcbase / 40));
 
     /* --- graphics --- */
-    for (int cx = ext ? -(E / 8) - 1 : 0; cx < (ext ? 40 + E / 8 + 1 : 40); cx++) {
+    for (int cx = ext ? -(OPEN / 8) - 1 : 0; cx < (ext ? 40 + OPEN / 8 + 1 : 40); cx++) {
         int vc = vcbase + cx;
         u8 code, col, bits;
         if (wi < vic_wlog_n && cx >= 0) VIC_APPLY_UNTIL(16 + cx);
@@ -151,7 +151,7 @@ void vic_end_of_line(int raster) {
     if (!den_latched || raster < top || raster >= bot) memset(line, bc, sizeof line);
     else {
         int l = (d016 & 8) ? 0 : 7, r = (d016 & 8) ? 320 : 311;
-        if (ext) { l = -E; r = 320 + E; }   /* widescreen playfield: the side border opens onto the extension */
+        if (ext) { l = -OPEN; r = 320 + OPEN; }   /* widescreen playfield: runs to the picture's edges */
         for (int x = 0; x < X0 + l; x++) line[x] = bc;
         for (int x = X0 + r; x < LW; x++) line[x] = bc;
     }
