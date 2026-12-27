@@ -1,0 +1,29 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Flimbo's Quest",
+  "system": "Commodore 64",
+  "type": "recomp",
+  "status": "released",
+  "targets": [
+    "Windows",
+    "Linux",
+    "Steam Deck"
+  ],
+  "approach": "Cycle-exact C64 runtime with native loading hooks and optional static recompilation from the player's own game data; public releases use the C64 core.",
+  "original": {
+    "revision": "System 3 1990 two-sided cassette (revisions 1 and 2)"
+  },
+  "maintainers": [
+    {
+      "name": "andusro5-sketch",
+      "link": "https://github.com/andusro5-sketch"
+    }
+  ],
+  "launchers": [
+    {
+      "path": "recomplauncher.json",
+      "in": "repo"
+    }
+  ],
+  "notes": "Requires the original cassette as two .tap files; later disk images are a non-reference fallback. All seven levels, the ending and other game states have been checked against the original core. Optional widescreen, modern controls, saves, achievements and custom level support. Supported tape checksums are in the README."
+}
